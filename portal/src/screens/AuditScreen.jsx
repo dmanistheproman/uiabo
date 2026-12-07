@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, fmtDateTime, Loading } from '../components/ui';
 import { listAuditHistory } from '../services/api';
-import { AUDIT_ACTIONS, auditDateRange } from '../utils/audit';
+import { AUDIT_ACTIONS, auditDateRange, auditPersonName } from '../utils/audit';
 
 function Person({ event, prefix }) {
-  const name = event[`${prefix}_name`], email = event[`${prefix}_email`], mask = event[`${prefix}_mask`];
-  return <div>{name || (mask ? 'Account no longer available' : 'Not identified')}
+  const email = event[`${prefix}_email`], mask = event[`${prefix}_mask`];
+  return <div>{auditPersonName(event, prefix)}
     {email && <div className="small muted">{email}</div>}
     {mask && <div className="small mono">{mask}</div>}
   </div>;

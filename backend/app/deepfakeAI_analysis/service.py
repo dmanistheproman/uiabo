@@ -10,6 +10,7 @@ from google import genai
 from google.genai import types
 
 from app.deepfakeAI_analysis.score_service import score_deepfakeAI
+from app.image_context_analysis.provider_execution import bounded_providers, generate_content
 
 logger = logging.getLogger(__name__)
 
@@ -161,16 +162,18 @@ Analyse the attached image using these results as additional
 evidence, not as ground truth.
 """
 
-    response = client.models.generate_content(
+    # Retry only transient failures of this provider stage. Do not repeat the
+    # detector, save a second result, or multiply the SDK's internal retries.
+    response = generate_content(
+        client,
         model=GEMINI_MODEL,
+        retry_delays=(2.0, 5.0),
+        operation="deepfake_visual_review",
         contents=[
             GEMINI_PROMPT,
             detector_context,
             image_part,
         ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-        ),
     )
 
     if not response.text:
@@ -254,7 +257,20 @@ def final_result(detector_result: dict, gemini_result: dict) -> dict:
     )
 
     if not models_agree:
-        return make_uncertain_result()
+        result = make_uncertain_result()
+        readable_label = {"Real": "a camera photograph", "Fake": "AI-generated",
+                          "Uncertain": "inconclusive"}
+        result["explanation"] = {
+            "visual_evidence": gemini_result["visual_evidence"],
+            "reasoning": (
+                f"The image detector assessed the image as {readable_label[detector_label]}, "
+                f"while the separate visual review assessed it as {readable_label[gemini_label]}. "
+                "The checks did not reach a consistent conclusion, so the final result is Uncertain. "
+                "The visual review's explanation is: " + gemini_result["reasoning"]
+            ),
+            "limitations": gemini_result["limitations"],
+        }
+        return result
 
     # Both systems agree on the predicted class.
     return {
@@ -273,6 +289,7 @@ def final_result(detector_result: dict, gemini_result: dict) -> dict:
 # Complete analysis service
 # ---------------------------------------------------------
 
+@bounded_providers
 def analyse_deepfakeAI(image: Image.Image) -> dict:
     """
     Analyse an image using the detector scoring service,

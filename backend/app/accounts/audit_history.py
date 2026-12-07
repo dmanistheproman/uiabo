@@ -11,12 +11,17 @@ from google.cloud.firestore_v1.base_query import FieldFilter
 from app.firebase import get_firestore_client
 
 
-ACTIONS = ("provision_account", "change_roles", "convert_staff_to_app", "change_status", "review_feedback",
+ACTIONS = ("provision_account", "reset_staff_password", "staff_sign_in", "staff_password_change", "staff_sign_out", "change_roles", "convert_staff_to_app", "change_status", "review_feedback",
            "investigate_report", "monitor_pipeline", "portal_login", "view_audit", "view_accounts", "view_feedback", "other")
 
 
 def event_action(event):
     path, method = event.get("path", ""), event.get("method", "GET")
+    if path == "/admin/staff": return "provision_account"
+    if path.startswith("/admin/staff/") and path.endswith("/temporary-password"): return "reset_staff_password"
+    if path == "/portal/auth/login": return "staff_sign_in"
+    if path == "/portal/auth/password": return "staff_password_change"
+    if path == "/portal/auth/logout": return "staff_sign_out"
     if path == "/admin/provision": return "provision_account"
     if path.endswith("/convert-to-app") and path.startswith("/admin/users/"): return "convert_staff_to_app"
     if path.endswith("/roles"): return "change_roles"
@@ -107,7 +112,7 @@ class AuditHistory:
     def __init__(self, client=None):
         self.client = client or get_firestore_client()
 
-    def list_events(self, *, from_time, to_time, action=None, outcome=None, user_id=None, cursor=None, limit=50):
+    def list_events(self, *, from_time, to_time, action=None, outcome=None, user_id=None, cursor=None, limit=50, exclude_event_id=None):
         collection = self.client.collection("operational_audit")
         query = (collection.where(filter=FieldFilter("started_at", ">=", from_time))
             .where(filter=FieldFilter("started_at", "<=", to_time))
@@ -122,7 +127,10 @@ class AuditHistory:
         for snapshot in snapshots[:300]:
             scanned += 1
             last = snapshot
-            if matches(snapshot.to_dict(), action=action, outcome=outcome, user_id=user_id):
+            # The middleware logs this read before the query runs. Exclude
+            # only this request; completed audit reads and genuinely unfinished
+            # actions remain visible, including under the pending filter.
+            if snapshot.id != exclude_event_id and matches(snapshot.to_dict(), action=action, outcome=outcome, user_id=user_id):
                 chosen.append(snapshot)
             if len(chosen) == limit: break
         next_cursor = encode_cursor(last) if last and len(snapshots) > scanned else None

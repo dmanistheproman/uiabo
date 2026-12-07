@@ -393,22 +393,12 @@ def test_analysis_empty_main_claim(monkeypatch):
     )
     assert_gemini_not_called(monkeypatch)
 
-    result = run_mocked_analysis(
-        make_test_image(),
-        extracted_caption="Some caption without a verifiable claim.",
-        main_claim="   ",
-    )
-
-    assert result["status"] == "completed"
-    assert result["concern_label"] == "Not Enough Information"
-    assert result["evidence_links"] == []
-    assert (
-        result["extracted_caption"]
-        == "Some caption without a verifiable claim."
-    )
-    assert "no identifiable factual claim" in (
-        result["explanation"].lower()
-    )
+    with pytest.raises(analysis_service.ImageContextClaimRequired):
+        run_mocked_analysis(
+            make_test_image(),
+            extracted_caption="Some caption without a verifiable claim.",
+            main_claim="   ",
+        )
 
 
 # ---------------------------------------------------------------------------

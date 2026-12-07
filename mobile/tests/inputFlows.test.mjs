@@ -14,7 +14,7 @@ test('image checks reject unsupported or oversized selections before uploading',
 });
 
 test('retry key is reset for confirmed image failures but retained for ambiguous saves', () => {
-  for (const code of ['IMAGE_ANALYSIS_FAILED', 'IMAGE_CONTEXT_ANALYSIS_FAILED', 'IMAGE_ANALYSIS_TIMEOUT', 'IMAGE_ANALYSIS_BUSY']) assert.ok(confirmedImageFailure(code));
+  for (const code of ['IMAGE_CONTEXT_CLAIM_REQUIRED', 'IMAGE_ANALYSIS_FAILED', 'IMAGE_CONTEXT_ANALYSIS_FAILED', 'IMAGE_ANALYSIS_TIMEOUT', 'IMAGE_ANALYSIS_BUSY']) assert.ok(confirmedImageFailure(code));
   for (const code of [undefined, 'RESULT_STORAGE_UNAVAILABLE', 'ANALYSIS_IN_PROGRESS']) assert.equal(confirmedImageFailure(code), false);
 });
 

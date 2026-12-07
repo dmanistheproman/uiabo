@@ -103,7 +103,7 @@ cd C:\Dev\uiabo-openai\backend
 
 The experiment uses **8003**; the original backend can remain on **8002**. Check <http://127.0.0.1:8003/health>.
 
-For a separate Python environment, follow `TEAMMATE_SETUP.md` and install `backend/requirements.txt`. No additional OpenAI SDK dependency is required.
+For a separate Python environment, follow `docs/team/SETUP.md` and install `backend/requirements.txt`. No additional OpenAI SDK dependency is required.
 
 ## Test through the emulator
 

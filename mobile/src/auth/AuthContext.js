@@ -14,6 +14,7 @@ import {
 
 import { getFirebaseAuth } from '../config/firebase';
 import { ensureProfile, getProfile, completeDemoPayment } from '../services/api';
+import { normaliseProfileName } from './profileName';
 
 const AuthContext = React.createContext(null);
 
@@ -42,44 +43,109 @@ export function AuthProvider({ children }) {
   const [configurationError, setConfigurationError] = React.useState('');
   const authRef = React.useRef(null);
   const authGeneration = React.useRef(0);
+  const mounted = React.useRef(false);
+  const [sessionId, setSessionId] = React.useState(0);
+  const profileRevision = React.useRef(0);
+  const nameSyncQueue = React.useRef(null);
+  const savingName = React.useRef(false);
+  const deletionPendingRef = React.useRef(false);
   const [sessionNotice, setSessionNotice] = React.useState('');
   const [deletionPending, setDeletionPending] = React.useState(false);
 
+  // Methods handed to a screen belong to that render's session. In particular,
+  // an old analysis completion must not refresh or sign out a new account.
+  const renderedSession = { user: firebaseUser, generation: sessionId };
+  function isCurrent(session) {
+    return mounted.current && session.generation === authGeneration.current
+      && !!session.user && authRef.current?.currentUser?.uid === session.user.uid;
+  }
+  function commitProfile(session, account, revision = profileRevision.current) {
+    if (!isCurrent(session) || deletionPendingRef.current || revision !== profileRevision.current) return false;
+    if (account?.uid !== session.user.uid) return false;
+    setProfile(account);
+    return true;
+  }
+  function syncDisplayName(session, account, revision = profileRevision.current) {
+    const previous = nameSyncQueue.current?.generation === session.generation
+      ? nameSyncQueue.current.promise : Promise.resolve();
+    const promise = previous.catch(() => {}).then(async () => {
+      if (!isCurrent(session) || deletionPendingRef.current || revision !== profileRevision.current) return;
+      if (session.user.displayName !== account.name) await updateProfile(session.user, { displayName: account.name });
+    });
+    nameSyncQueue.current = { generation: session.generation, promise };
+    return promise;
+  }
+  async function loadProfile(session, initialise = false) {
+    if (!isCurrent(session) || deletionPendingRef.current) return null;
+    const revision = profileRevision.current;
+    let account;
+    try {
+      account = await getProfile(session.user, {
+        shouldContinue: () => isCurrent(session) && !deletionPendingRef.current
+          && revision === profileRevision.current,
+      });
+    } catch (error) {
+      if (error.code !== 'PROFILE_NOT_FOUND') throw error;
+    }
+    if (!isCurrent(session) || revision !== profileRevision.current) return null;
+    // The backend owns an existing name. Never copy a stale Firebase name over
+    // it at sign-in, including after a partially completed name save.
+    // Login still refreshes verification and last-login metadata, using the
+    // accepted backend name rather than an independently cached display name.
+    if (initialise || !account || account.email_verified === false || account.account_status === 'pending_verification') {
+      account = await ensureProfile(session.user, account?.name || normaliseProfileName(suggestedName(session.user)));
+    }
+    if (!commitProfile(session, account, revision)) return null;
+    // A transient Firebase failure must not hide the accepted backend profile.
+    // Refresh/sign-in retries the synchronization; Save name reports it below.
+    await syncDisplayName(session, account, revision).catch(() => {});
+    return isCurrent(session) ? account : null;
+  }
+
   React.useEffect(() => {
     let unsubscribe = () => {};
+    mounted.current = true;
     try {
       const auth = getFirebaseAuth();
       authRef.current = auth;
       unsubscribe = onAuthStateChanged(auth, async (user) => {
         const generation = ++authGeneration.current;
+        const session = { user, generation };
+        ++profileRevision.current;
+        savingName.current = false;
+        deletionPendingRef.current = false;
+        setSessionId(generation);
+        setInitialising(true);
+        setDeletionPending(false);
         setFirebaseUser(user);
         setProfile(null);
         if (user?.emailVerified) {
           try {
-            const account = await ensureProfile(user, suggestedName(user));
-            if (generation === authGeneration.current && auth.currentUser?.uid === user.uid) setProfile(account);
+            await loadProfile(session, true);
           } catch (error) {
-            if (generation === authGeneration.current && error.code === "ACCOUNT_UNAVAILABLE") {
+            if (isCurrent(session) && error.code === "ACCOUNT_UNAVAILABLE") {
               setSessionNotice("This account is unavailable. If you requested deletion, cleanup may still be in progress.");
               await signOut(auth).catch(() => {});
             }
-            if (generation === authGeneration.current && error.code === 'STAFF_ACCOUNT_ONLY') {
+            if (isCurrent(session) && error.code === 'STAFF_ACCOUNT_ONLY') {
               setSessionNotice(error.message);
               await signOut(auth).catch(() => {});
             }
             // A retry button is shown after the app opens for service outages.
           }
         }
-        setInitialising(false);
+        if (mounted.current && generation === authGeneration.current) setInitialising(false);
       });
     } catch (error) {
       setConfigurationError(error.message);
       setInitialising(false);
     }
-    return unsubscribe;
+    return () => { mounted.current = false; ++authGeneration.current; unsubscribe(); };
   }, []);
 
   async function register({ email, name, password }) {
+    const acceptedName = normaliseProfileName(name);
+    if (!mounted.current || sessionId !== authGeneration.current) return;
     setDeletionPending(false); setSessionNotice('');
     try {
       const credential = await createUserWithEmailAndPassword(
@@ -87,16 +153,21 @@ export function AuthProvider({ children }) {
         email.trim(),
         password,
       );
-      await updateProfile(credential.user, { displayName: name.trim() });
+      const session = { user: credential.user, generation: authGeneration.current };
+      if (!isCurrent(session) || authRef.current.currentUser !== credential.user) return;
+      const account = await ensureProfile(credential.user, acceptedName);
+      if (!isCurrent(session)) return;
+      await updateProfile(credential.user, { displayName: account.name });
+      if (!isCurrent(session)) return;
       await sendEmailVerification(credential.user);
-      setProfile(await ensureProfile(credential.user, name.trim()));
-      setFirebaseUser(authRef.current.currentUser);
+      if (commitProfile(session, account)) setFirebaseUser(credential.user);
     } catch (error) {
       throw friendlyAuthError(error);
     }
   }
 
   async function login(email, password) {
+    if (!mounted.current || sessionId !== authGeneration.current) return;
     setDeletionPending(false); setSessionNotice('');
     try {
       await signInWithEmailAndPassword(
@@ -119,20 +190,25 @@ export function AuthProvider({ children }) {
   }
 
   async function resendVerification() {
+    const session = renderedSession;
+    if (!isCurrent(session)) return;
     try {
-      await sendEmailVerification(authRef.current.currentUser);
+      await sendEmailVerification(session.user);
     } catch (error) {
       throw friendlyAuthError(error);
     }
   }
 
   async function checkVerification() {
+    const session = renderedSession;
+    if (!isCurrent(session)) return false;
     try {
-      const user = authRef.current.currentUser;
-      await reload(user);
+      await reload(session.user);
+      if (!isCurrent(session)) return false;
       const refreshed = authRef.current.currentUser;
       if (!refreshed.emailVerified) return false;
-      setProfile(await ensureProfile(refreshed, suggestedName(refreshed)));
+      const account = await loadProfile({ ...session, user: refreshed }, true);
+      if (!isCurrent(session) || !account) return false;
       setFirebaseUser(refreshed);
       return true;
     } catch (error) {
@@ -141,45 +217,69 @@ export function AuthProvider({ children }) {
   }
 
   async function refreshProfile() {
-    const account = await getProfile(authRef.current.currentUser);
-    setProfile(account);
-    return account;
+    return loadProfile(renderedSession);
   }
 
   async function upgradeWithDemoPayment() {
-    const user = authRef.current.currentUser;
-    const receipt = await completeDemoPayment(user);
-    if (authRef.current.currentUser?.uid === user.uid) setProfile(receipt.profile);
+    const session = renderedSession;
+    if (!isCurrent(session) || deletionPendingRef.current) return null;
+    ++profileRevision.current;
+    const receipt = await completeDemoPayment(session.user);
+    if (!isCurrent(session)) return null;
+    ++profileRevision.current;
+    commitProfile(session, receipt.profile);
     return receipt;
   }
 
   async function saveName(name) {
-    const user = authRef.current.currentUser;
-    await updateProfile(user, { displayName: name.trim() });
-    const account = await ensureProfile(user, name.trim());
-    setProfile(account);
-    return account;
+    const acceptedName = normaliseProfileName(name);
+    const session = renderedSession;
+    if (!isCurrent(session) || deletionPendingRef.current) return null;
+    if (savingName.current) throw new Error('Your name is already being saved. Please wait.');
+    savingName.current = true;
+    ++profileRevision.current;
+    try {
+      const account = await ensureProfile(session.user, acceptedName);
+      if (!isCurrent(session)) return null;
+      ++profileRevision.current;
+      if (!commitProfile(session, account)) return null;
+      try {
+        await syncDisplayName(session, account);
+      } catch (error) {
+        if (isCurrent(session)) throw new Error('Your name was saved, but account synchronization could not finish. Tap Save name to retry.');
+      }
+      return isCurrent(session) ? account : null;
+    } finally {
+      if (isCurrent(session)) savingName.current = false;
+    }
   }
 
   async function verifyPassword(password) {
-    const user = authRef.current.currentUser;
+    const session = renderedSession;
+    const user = session.user;
+    if (!isCurrent(session)) throw new Error('Please sign in again before deleting your account.');
     if (!user?.email) throw new Error('Please sign in again before deleting your account.');
     try {
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+      if (!isCurrent(session)) throw new Error('Your account changed. Please start again.');
     } catch (error) {
       throw friendlyAuthError(error);
     }
   }
 
   function markDeletionRequested(message) {
+    if (!isCurrent(renderedSession)) return;
+    deletionPendingRef.current = true;
     setSessionNotice(message);
     setDeletionPending(true);
     setProfile(null);
   }
 
   async function logout() {
+    const session = renderedSession;
+    if (!isCurrent(session)) return;
     await signOut(authRef.current);
-    setProfile(null);
+    if (isCurrent(session)) setProfile(null);
   }
 
   return (
@@ -189,6 +289,7 @@ export function AuthProvider({ children }) {
         verifyPassword,
         markDeletionRequested,
         sessionNotice,
+        sessionId,
         deletionPending,
         configurationError,
         firebaseUser,

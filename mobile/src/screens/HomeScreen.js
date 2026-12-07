@@ -43,7 +43,9 @@ export default function HomeScreen({ onNavigate }) {
           <View style={styles.track}><View style={[styles.fill, { width: `${Math.min(100, 100 * (remaining || 0) / (profile?.allowance?.submission_limit || 1))}%` }]} /></View>
         </View><Feather name={remaining === 0 ? 'clock' : 'check'} color="white" size={28} />
       </LinearGradient>
-      {!profile && <Pressable onPress={refresh} accessibilityRole="button" style={styles.retry}><Text style={styles.notice}>Your allowance could not be loaded. Tap to retry.</Text></Pressable>}
+      {!profile && (refreshing
+        ? <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Connecting to your account. Loading your allowance...</Text>
+        : <Pressable onPress={refresh} accessibilityRole="button" style={styles.retry}><Text style={styles.notice}>We could not connect to your account. Tap to try again.</Text></Pressable>)}
       {remaining === 0 && <Text style={styles.subtitle}>Your allowance resets {profile?.allowance?.reset_at ? `${new Date(profile.allowance.reset_at).toLocaleString([], { timeZone: 'Asia/Singapore', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} SGT` : 'at the next reset'}.</Text>}
       <View style={styles.grid}>{features.map(feature => <Pressable key={feature.icon} accessibilityRole="button"
         accessibilityLabel={`${feature.label.replace('\n', ' ')}${feature.locked ? premium ? ', coming soon' : ', premium feature' : feature.premiumOnly && !premium ? ', premium feature' : ''}`}

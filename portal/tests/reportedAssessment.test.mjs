@@ -19,6 +19,13 @@ test('image context retains quoted evidence and the caption checked', () => {
   assert.deepEqual(view.fields.find(([key]) => key === 'Caption checked'), ['Caption checked', 'Claim']);
 });
 
+test('image-context verdict uses the same wording as text and preserves old caution', () => {
+  const current = reportAssessmentView({ input_type: 'image_context', verdict: 'likely_false', concern_label: 'High Concern' });
+  assert.deepEqual(current.fields.find(([key]) => key === 'Verdict'), ['Verdict', 'Likely misinformation']);
+  const previous = reportAssessmentView({ input_type: 'image_context', concern_label: 'Needs Caution' });
+  assert.deepEqual(previous.fields.find(([key]) => key === 'Verdict'), ['Verdict', 'Needs more verification (earlier result)']);
+});
+
 test('link reports distinguish no known threats from guaranteed safety and retain provider details', () => {
   const view = reportAssessmentView({ input_type: 'link_safety', submitted_url: 'https://example.org', safety_status: 'no_known_threats', provider: 'Google Web Risk' });
   assert.ok(view.fields.some(([, value]) => value === 'No known threats found'));

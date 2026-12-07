@@ -11,6 +11,9 @@ def fail(code, message, status=409):
 
 
 def verified_staff_identity(*, email=None, uid=None):
+    if (uid and uid.startswith("staff_")) or (email and email.lower().endswith("@uiabo.ai")):
+        from app.accounts.staff_auth import get_staff_auth_service
+        return get_staff_auth_service().identity(uid=uid, email=email)
     try:
         app = get_firebase_app()
         account = auth.get_user_by_email(email, app=app) if email else auth.get_user(uid, app=app)
@@ -43,7 +46,7 @@ def role_change_data(actor, target, *, actor_uid, identity, roles, reason, now,
         fail("ACCOUNT_UNAVAILABLE", "This account is unavailable.", 403)
     if set(after) - set(before) and target and target.get("account_status") == "suspended":
         fail("ACCOUNT_UNAVAILABLE", "Restore this account before granting additional permissions.", 403)
-    if after and not identity.email_verified:
+    if set(after) - set(before) and not identity.email_verified and identity.auth_provider != "internal_staff":
         fail("STAFF_ACCOUNT_NOT_READY", "Verify the account's email before granting access.")
     profile = _updated_staff_profile_data(target, identity,
         (target or {}).get("name") or name or identity.email.split("@")[0], now)

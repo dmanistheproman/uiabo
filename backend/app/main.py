@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from app.accounts.deletion import get_deletion_service
 from app.portal.audit import AuditMiddleware
@@ -14,6 +15,7 @@ from app.routers.analysis import router as analysis_router
 from app.routers.link_safety import router as link_safety_router
 from app.routers.ocr import router as ocr_router
 from app.routers.portal import router as portal_router
+from app.routers.staff_auth import router as staff_auth_router
 from app.routers.deepfakeAI_analysis import router as deepfakeAI_analysis_router
 from app.routers.image_context_analysis import router as image_context_analysis_router
 
@@ -30,6 +32,10 @@ async def _deletion_worker(app):
 
 @asynccontextmanager
 async def lifespan(app):
+    if os.environ.get("ACCOUNT_DELETION_WORKER_ENABLED", "1").lower() in {"0", "false", "no"}:
+        # Cloud Run uses a separately scheduled job; idle API instances may stop.
+        yield
+        return
     task = asyncio.create_task(_deletion_worker(app))
     try:
         yield
@@ -57,10 +63,12 @@ async def pipeline_error_response(request: Request, error: PipelineError):
         "retryable": error.retryable,
     }})
 
-# The Expo web bundle (and the dev consoles) call the API directly from the
-# browser. Local-only origins; the mobile apps use Bearer tokens, not cookies.
+# Keep local development origins and add explicit hosted portal/website origins.
+# Native mobile apps use Bearer tokens and do not depend on browser CORS.
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=[origin.strip().rstrip("/") for origin in
+                   os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if origin.strip()],
     allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?",
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -78,6 +86,7 @@ app.include_router(ocr_router)
 app.include_router(account_router)
 app.include_router(admin_router)
 app.include_router(portal_router)
+app.include_router(staff_auth_router)
 
 app.include_router(deepfakeAI_analysis_router)
 app.include_router(image_context_analysis_router)

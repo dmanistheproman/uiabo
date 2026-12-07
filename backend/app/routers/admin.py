@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 
 from app.accounts.dependencies import get_system_admin
 from app.accounts.access import revoke_sessions
@@ -13,6 +13,7 @@ from app.accounts.models import (
     PortalRoleUpdateRequest,
     ProvisionAccountRequest,
     StaffToAppRequest,
+    CreateInternalStaffRequest, InternalStaffCreated,
 )
 from app.accounts.staff import verified_staff_identity
 from app.auth.models import AuthenticatedUser
@@ -49,6 +50,28 @@ Repository = Annotated[
     AccountRepository,
     Depends(get_account_repository),
 ]
+
+from app.accounts.staff_auth import StaffAuthService, get_staff_auth_service
+StaffAuth = Annotated[StaffAuthService, Depends(get_staff_auth_service)]
+
+
+@router.post("/staff", response_model=InternalStaffCreated, status_code=201)
+def create_staff(body: CreateInternalStaffRequest, admin: AdminUser, service: StaffAuth,
+                 http_request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    profile, password = service.create(actor_uid=admin.uid, full_name=body.full_name,
+        display_name=body.display_name, username=body.username, roles=body.operational_roles,
+        audit_id=getattr(http_request.state, "audit_id", None))
+    http_request.state.audit_target_uid = profile["uid"]
+    return InternalStaffCreated(account={**profile, "allowance": None}, temporary_password=password)
+
+
+@router.post("/staff/{uid}/temporary-password")
+def reset_staff_password(uid: str, admin: AdminUser, service: StaffAuth, http_request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    password = service.reset_password(uid, admin.uid)
+    http_request.state.audit_target_uid = uid
+    return {"temporary_password": password}
 
 
 FeedbackStore = Annotated[
@@ -135,7 +158,8 @@ def update_portal_roles(uid: str, body: PortalRoleUpdateRequest, admin: AdminUse
         if set(body.operational_roles) - set(existing.operational_roles):
             identity, name = verified_staff_identity(uid=uid)
         else:
-            identity = AuthenticatedUser(uid=uid, email=existing.email, email_verified=existing.email_verified)
+            identity = AuthenticatedUser(uid=uid, email=existing.email, email_verified=existing.email_verified,
+                auth_provider="internal_staff" if existing.account_type == "staff" and existing.profile.get("staff_auth_provider") == "internal" else "firebase")
             name = existing.name
         http_request.state.authenticated_uid = admin.uid
         http_request.state.audit_target_uid = uid
@@ -171,7 +195,7 @@ def convert_staff_to_app(uid: str, body: StaffToAppRequest, admin: AdminUser,
 
 
 @router.get("/audit", response_model=AuditPage, summary="Read operational audit history")
-def audit_history(admin: AdminUser, history: Annotated[object, Depends(get_audit_history)],
+def audit_history(admin: AdminUser, history: Annotated[object, Depends(get_audit_history)], http_request: Request,
                   from_time: datetime | None = None, to_time: datetime | None = None,
                   action: str | None = None,
                   outcome: Literal["succeeded", "denied", "failed", "started"] | None = None,
@@ -183,7 +207,8 @@ def audit_history(admin: AdminUser, history: Annotated[object, Depends(get_audit
     start, end = audit_window(from_time, to_time)
     try:
         return history.list_events(from_time=start, to_time=end, action=action, outcome=outcome,
-                                   user_id=user_id, cursor=cursor, limit=limit)
+                                   user_id=user_id, cursor=cursor, limit=limit,
+                                   exclude_event_id=getattr(http_request.state, "audit_id", None))
     except HTTPException:
         raise
     except Exception as error:
@@ -206,6 +231,7 @@ def search_users(
         int,
         Query(ge=1, le=100),
     ] = 50,
+    account_type: Literal["app", "staff"] | None = None,
 ) -> list[UserProfile]:
     del admin
 
@@ -213,6 +239,7 @@ def search_users(
         return repository.search_profiles(
             query=query,
             limit=limit,
+            **({"account_type": account_type} if account_type else {}),
         )
     except Exception as error:
         raise _admin_service_unavailable() from error

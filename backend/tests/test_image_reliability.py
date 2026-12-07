@@ -29,12 +29,13 @@ def test_free_user_denied_before_provider(signed_analysis,monkeypatch,route,modu
     assert len(store.documents)==1
 
 
-def test_provided_caption_skips_ocr_and_changes_fingerprint(signed_analysis,monkeypatch):
+def test_provided_caption_is_interpreted_and_changes_fingerprint(signed_analysis,monkeypatch):
     store,identity=signed_analysis
     store.documents['users',identity['user'].uid]['role']='premium'
     monkeypatch.setenv('SAVE_ANALYSIS_IMAGES','0')
     monkeypatch.setattr(image_context_analysis,'get_analysis_store',lambda:store)
-    extraction=Mock(side_effect=AssertionError('Should not OCR provided caption'))
+    extraction=Mock(return_value={'extracted_caption':'An event in Singapore today.',
+                                  'main_claim':'An event in Singapore today.'})
     monkeypatch.setattr(image_context_analysis,'extract_caption',extraction)
     analysis=Mock(return_value={'concern_label':'Not Enough Information','explanation':'No usable sources.','evidence_links':[]})
     monkeypatch.setattr(image_context_analysis,'analyse_image_context',analysis)
@@ -45,6 +46,8 @@ def test_provided_caption_skips_ocr_and_changes_fingerprint(signed_analysis,monk
     assert post('An event in Singapore today.').status_code==200
     assert post('A different claim.').status_code==409
     assert analysis.call_count==1
+    assert extraction.call_count==1
+    assert extraction.call_args.kwargs['caption']=='An event in Singapore today.'
     assert analysis.call_args.kwargs['extracted_caption']=='An event in Singapore today.'
     assert store.documents['usage_allowances',identity['user'].uid]['successful_submissions']==1
 

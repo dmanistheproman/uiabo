@@ -1,8 +1,8 @@
 # UIABO APIs and services
 
-Reference for the currently implemented features. Updated 17 September 2026.
+Historical provider reference from September 2026. For the active OpenAI deployment, use the [backend README](backend/README.md) and [backend configuration template](backend/.env.example).
 
-For installation and startup instructions, follow the [teammate setup guide](TEAMMATE_SETUP.md).
+For installation and startup instructions, follow the [teammate setup guide](docs/team/SETUP.md).
 
 ## Overview
 

@@ -2,6 +2,7 @@ const definition = 'Higher means the evidence supports the claim. Lower means th
 import { controlLabel } from './controlInterpretations.js';
 import { verificationDetails } from './verificationDetails.js';
 import { webResearchDetails } from './webResearch.js';
+import { imageContextVerdict } from './imageContextVerdict.js';
 
 const unresolved = ['insufficient_evidence', 'unsupported'];
 const labels = {
@@ -133,6 +134,8 @@ export function credibilityScore(result) {
 }
 
 export function assessmentLabel(result) {
+  const imageVerdict = imageContextVerdict(result);
+  if (imageVerdict) return imageVerdict.title;
   if (result.input_type === 'link_safety') {
     if (result.processing_status === 'failed') return 'Unable to check';
     if (result.safety_status === 'threat_detected') return 'Potentially dangerous link';

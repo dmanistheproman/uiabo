@@ -1,6 +1,7 @@
 import { colours, typography } from '../theme';
 import ReportResultPanel from '../components/ReportResultPanel';
 import SavedResultImage from '../components/SavedResultImage';
+import { imageContextVerdict } from '../utils/imageContextVerdict';
 
 import React from 'react';
 
@@ -17,50 +18,6 @@ import Feather from '@expo/vector-icons/Feather';
 
 import { PageBody, PageHeader } from '../components/AppShell';
 import Button from '../components/Button';
-
-const concernStyles = {
-  'Low Concern': {
-    color: colours.success,
-    backgroundColor: colours.successBackground,
-    icon: 'check-circle',
-    message:
-      'The available evidence does not indicate a strong concern, but this does not guarantee that the post is accurate.',
-  },
-  'Needs Caution': {
-    color: colours.warning,
-    backgroundColor: colours.warningBackground,
-    icon: 'alert-triangle',
-    message:
-      'Some aspects of this post may need further verification. Review the explanation and sources before drawing a conclusion.',
-  },
-  'High Concern': {
-    color: colours.danger,
-    backgroundColor: colours.dangerBackground,
-    icon: 'alert-circle',
-    message:
-      'The available evidence raises significant concerns about the post. Review the explanation and supporting sources.',
-  },
-  'Not Enough Information': {
-    color: colours.blueDark,
-    backgroundColor: colours.infoBackground,
-    icon: 'help-circle',
-    message:
-      'There was not enough usable information to assess the post reliably. This does not mean the post is necessarily true or false.',
-  },
-};
-
-function normaliseConcernLabel(label) {
-  const value = String(label || '')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ' ');
-
-  if (value === 'low concern') return 'Low Concern';
-  if (value === 'needs caution') return 'Needs Caution';
-  if (value === 'high concern') return 'High Concern';
-
-  return 'Not Enough Information';
-}
 
 function EvidenceCard({ item, index }) {
   const relationship = String(item?.relationship || 'context')
@@ -142,8 +99,8 @@ export default function Image_Context_Result_Screen({
   onNavigate,
   onBack,
 }) {
-  const label = normaliseConcernLabel(result?.concern_label);
-  const appearance = concernStyles[label];
+  const appearance = imageContextVerdict({ ...result, input_type: 'image_context' });
+  const label = appearance.title;
 
   const evidenceLinks = Array.isArray(result?.evidence_links)
     ? result.evidence_links
@@ -214,7 +171,7 @@ export default function Image_Context_Result_Screen({
 
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.heading}>
-            Caption we checked
+            Message we checked
           </Text>
 
           <Text style={caption ? styles.bodyText : styles.placeholder}>
@@ -224,7 +181,7 @@ export default function Image_Context_Result_Screen({
 
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.heading}>
-            Explanation
+            Why this result?
           </Text>
 
           <Text style={explanation ? styles.bodyText : styles.placeholder}>

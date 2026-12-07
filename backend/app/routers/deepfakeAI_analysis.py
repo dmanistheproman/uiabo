@@ -14,6 +14,10 @@ from app.deepfakeAI_analysis.service import analyse_deepfakeAI
 
 from datetime import datetime, timezone
 from uuid import uuid4
+import logging
+
+from google.genai import errors as provider_errors
+import httpx
 
 from fastapi import Header
 
@@ -25,6 +29,7 @@ router = APIRouter(
     prefix="/analysis",
     tags=["Deepfake / AI analysis"],
 )
+logger = logging.getLogger(__name__)
 
 
 User = Annotated[
@@ -126,10 +131,26 @@ async def analyse_deepfakeAI_image(
         )
 
     except Exception as error:
+        # Never log uploaded images, tokens, provider messages or request bodies.
+        logger.warning("Deepfake check failed: error_type=%s provider_status=%s",
+                       type(error).__name__, getattr(error, "code", None))
+        transient = (
+            isinstance(error, (TimeoutError, httpx.TimeoutException, httpx.NetworkError,
+                               httpx.RemoteProtocolError))
+            or isinstance(error, provider_errors.APIError)
+            and error.code in {408, 429, 500, 502, 503, 504}
+        )
+        error_code = "IMAGE_ANALYSIS_FAILED"
+        message = ("The image checking service is temporarily unavailable. No check was used. "
+                   "Please try again shortly." if transient else
+                   "The image could not be analysed. No check was used. Please try again.")
+        if isinstance(error, HTTPException) and isinstance(error.detail, dict):
+            error_code = error.detail.get("error_code", error_code)
+            message = error.detail.get("message", message)
         failed_record = FailedDeepfakeAI_AnalysisRecord(
             result_id=reservation["result_id"],
-            error_code="IMAGE_ANALYSIS_FAILED",
-            message="The image could not be analysed.",
+            error_code=error_code,
+            message=message,
             retryable=True,
             pipeline_version=pipeline_version,
             created_at=datetime.now(timezone.utc),
@@ -148,8 +169,8 @@ async def analyse_deepfakeAI_image(
         raise HTTPException(
             status_code=503,
             detail={
-                "error_code": "IMAGE_ANALYSIS_FAILED",
-                "message": "The image could not be analysed.",
+                "error_code": error_code,
+                "message": message,
             },
         ) from None
 

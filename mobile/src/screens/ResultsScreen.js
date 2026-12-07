@@ -11,7 +11,11 @@ import { assessmentLabel } from '../utils/assessment';
 export const concernColours = { 'High Concern': [colours.dangerBackground, colours.danger], 'Needs Caution': [colours.warningBackground, colours.warning], 'Low Concern': [colours.successBackground, colours.success], 'Not Enough Information': [colours.infoBackground, colours.blueDark], Failed: [colours.dangerBackground, colours.danger] };
 
 export function ConcernBadge({ label, concern = label }) {
-  const [backgroundColor, color] = concernColours[concern] || concernColours['Not Enough Information'];
+  const labelTone = { 'Strong evidence this is true': 'Low Concern', 'Evidence suggests this is true': 'Low Concern',
+    'Likely misinformation': 'High Concern', 'Strong evidence this is false': 'High Concern',
+    'Mixed evidence': 'Needs Caution', 'Needs more verification': 'Needs Caution',
+    'Not enough evidence': 'Not Enough Information', 'Not a factual claim': 'Not Enough Information' };
+  const [backgroundColor, color] = concernColours[labelTone[label] || concern] || concernColours['Not Enough Information'];
   return <Text style={[styles.badge, { backgroundColor, color }]}>{label}</Text>;
 }
 
@@ -89,7 +93,7 @@ export default function ResultsScreen({ onResult, onNavigate }) {
               label={
                 item.processing_status === 'failed'
                   ? 'Failed'
-                  : item.concern_label || 'Not Enough Information'
+                  : assessmentLabel(item)
               }
               concern={
                 item.processing_status === 'failed'

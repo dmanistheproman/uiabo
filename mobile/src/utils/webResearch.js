@@ -1,4 +1,4 @@
-const verdicts = {
+export const factualVerdicts = {
   true: { title: 'Strong evidence this is true', outcome: 'supported', tone: 'positive' },
   likely_true: { title: 'Evidence suggests this is true', outcome: 'supported', tone: 'positive' },
   mixed: { title: 'Mixed evidence', outcome: 'conflicting', tone: 'caution' },
@@ -7,6 +7,7 @@ const verdicts = {
   insufficient_evidence: { title: 'Not enough evidence', outcome: 'insufficient_evidence', tone: 'caution' },
   not_checkable: { title: 'Not a factual claim', outcome: 'not_checkable', tone: 'neutral' },
 };
+const verdicts = factualVerdicts;
 
 const text = value => typeof value === 'string'
   ? value.replace(/\uE200[^\uE201]*\uE201/g, '').replace(/[\uE200-\uE20F]/g, '').trim() : '';

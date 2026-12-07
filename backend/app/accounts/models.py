@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, SecretStr
 from app.accounts.roles import OperationalRole, stored_operational_roles, stored_account_type
 
 
@@ -85,6 +85,47 @@ class ProfileUpdateRequest(AccountModel):
         if not normalised:
             raise ValueError("Name cannot be empty.")
         return normalised
+
+
+class CreateInternalStaffRequest(AccountModel):
+    full_name: str = Field(min_length=1, max_length=100)
+    display_name: str = Field(min_length=1, max_length=80)
+    username: str = Field(min_length=2, max_length=64, pattern=r"^[a-z0-9][a-z0-9._-]*[a-z0-9]$")
+    operational_roles: list[OperationalRole] = Field(min_length=1, max_length=2)
+
+    @field_validator("full_name", "display_name")
+    @classmethod
+    def clean_names(cls, value):
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Enter a name.")
+        return value
+
+
+class InternalStaffCreated(AccountModel):
+    account: UserProfile
+    temporary_password: str
+
+
+class StaffLoginRequest(AccountModel):
+    email: str = Field(min_length=3, max_length=254, pattern=r"^[^\s@]+@uiabo\.ai$")
+    password: SecretStr = Field(min_length=1, max_length=128)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalise_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class StaffPasswordRequest(AccountModel):
+    current_password: SecretStr = Field(min_length=1, max_length=128)
+    new_password: SecretStr = Field(min_length=12, max_length=128)
+
+
+class StaffSessionResponse(AccountModel):
+    token: str | None = None
+    profile: UserProfile
+    expires_at: datetime | None = None
 
 
 class AdminStatusUpdateRequest(AccountModel):

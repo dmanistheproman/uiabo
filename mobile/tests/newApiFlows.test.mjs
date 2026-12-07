@@ -59,6 +59,29 @@ test('account deletion sends only a refreshed token, without password or client 
   assert.deepEqual(tokens, [true]);
 });
 
+test('image-context clarification preserves the input error code and never retries automatically', async () => {
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, ...options });
+    return Response.json({ detail: {
+      error_code: 'IMAGE_CONTEXT_CLAIM_REQUIRED',
+      message: 'Paste the caption or describe the claim you want us to check. No check was used.',
+    } }, { status: 422 });
+  };
+  await assert.rejects(api.checkImageContext(user, { uri: 'file:///photo.png' }, 'image-clarify', ''),
+    error => error.status === 422 && error.code === 'IMAGE_CONTEXT_CLAIM_REQUIRED' && /No check was used/.test(error.message));
+  assert.equal(requests.length, 1);
+});
+
+test('saved-image deletion accepts the API no-content response', async () => {
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, ...options });
+    return new Response(null, { status: 204 });
+  };
+  assert.equal(await api.deleteSavedImage(user, 'saved-result'), null);
+  assert.equal(requests[0].method, 'DELETE');
+  assert.ok(requests[0].url.endsWith('/analysis/results/saved-result/image'));
+});
+
 test('demo checkout sends explicit consent with no card details, user ID or client-selected plan', async () => {
   await api.getDemoPaymentOffer(user);
   await api.completeDemoPayment(user);
@@ -133,4 +156,24 @@ test('API errors retain status and error code for recovery and meaningful messag
 test('deletion timeout does not falsely report that the request was rejected', async () => {
   globalThis.fetch = async () => { throw new DOMException('aborted', 'AbortError'); };
   await assert.rejects(api.requestAccountDeletion(user), /could not confirm whether deletion was requested/);
+});
+
+test('a body abort preserves timeout guidance instead of becoming an empty success', async () => {
+  globalThis.fetch = async () => ({ ok: true, json: async () => { throw new DOMException('aborted', 'AbortError'); } });
+  await assert.rejects(api.checkText(user, 'A claim', 'same-key'), /Open Results before retrying/);
+});
+
+test('an interrupted JSON body reports a connection failure', async () => {
+  globalThis.fetch = async () => ({ ok: true, json: async () => { throw new TypeError('connection terminated'); } });
+  await assert.rejects(api.checkText(user, 'A claim', 'same-key'), /Cannot reach UIABO/);
+});
+
+test('a malformed successful response gives recovery guidance without claiming no charge', async () => {
+  globalThis.fetch = async () => ({ ok: true, json: async () => { throw new SyntaxError('invalid JSON'); } });
+  await assert.rejects(api.checkText(user, 'A claim', 'same-key'), /incomplete response.*Open Results before retrying/);
+});
+
+test('non-JSON HTTP errors preserve the HTTP status', async () => {
+  globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => { throw new SyntaxError('HTML error page'); } });
+  await assert.rejects(api.checkText(user, 'A claim', 'same-key'), error => error.status === 503 && /could not complete/.test(error.message));
 });

@@ -1,0 +1,17 @@
+# Allow only runtime source and container build inputs into the build context.
+**
+!requirements-container.txt
+!Dockerfile
+!docker/
+!docker/*.py
+!app/
+!app/**/
+!app/**/*.py
+# Never send local caches, downloaded weights or credentials to the builder.
+**/__pycache__/**
+**/.cache/**
+**/.env*
+**/*service-account*
+**/*.pem
+**/*.key
+app/deepfakeAI_analysis/models/**

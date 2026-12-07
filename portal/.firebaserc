@@ -1,0 +1,8 @@
+{
+  "projects": { "default": "uiabo-69497" },
+  "targets": {
+    "uiabo-69497": {
+      "hosting": { "staff-portal": ["uiabo-portal-69497"] }
+    }
+  }
+}

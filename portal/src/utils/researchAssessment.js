@@ -1,8 +1,9 @@
-const labels = {
+export const factualVerdictLabels = {
   true: 'Strong evidence this is true', likely_true: 'Evidence suggests this is true',
   mixed: 'Mixed evidence', likely_false: 'Likely misinformation', false: 'Strong evidence this is false',
   insufficient_evidence: 'Not enough evidence', not_checkable: 'Not a factual claim',
 };
+const labels = factualVerdictLabels;
 
 const clean = value => typeof value === 'string'
   ? value.replace(/\uE200[^\uE201]*\uE201/g, '').replace(/[\uE200-\uE20F]/g, '').trim() : '';

@@ -2,7 +2,7 @@
   "expo": {
     "name": "UIABO",
     "slug": "uiabo",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -29,7 +29,14 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
-    ]
+      ],
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ea031bb2-f1cd-4f70-96e9-aac44a3c108f"
+      }
+    },
+    "owner": "dmanistheproman"
   }
 }

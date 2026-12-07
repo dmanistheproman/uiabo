@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { Button, Card, ErrorBox, Field } from '../components/ui';
-import { provisionAccount, updatePortalRoles, convertStaffToApp } from '../services/api';
+import { createStaffAccount, resetStaffPassword, updatePortalRoles, convertStaffToApp } from '../services/api';
 import { PORTAL_ROLES, portalRoles } from '../utils/portalAccess';
 
 export function RoleChoices({ value, onChange, disabled = false, keepAdmin = false }) {
@@ -79,44 +79,75 @@ export function RoleEditor({ user, onSaved, onReload }) {
   </Card>;
 }
 
+export function CredentialNotice({ email, password, onDismiss }) {
+  const [visible, setVisible] = useState(false);
+  return <div className="notice" role="status">
+    <h3>Temporary staff credentials</h3>
+    <p>Share these privately with the staff member. The password is shown only in this response and must be replaced at first sign-in. It expires after 7 days.</p>
+    <Field label="Staff login"><input readOnly value={email} autoComplete="off" /></Field>
+    <Field label="Temporary password"><input readOnly type={visible ? 'text' : 'password'} value={password} autoComplete="off" /></Field>
+    <div className="row">
+      <Button secondary small onClick={() => setVisible(!visible)}>{visible ? 'Hide password' : 'Show password'}</Button>
+      <Button secondary small onClick={onDismiss}>Dismiss credentials</Button>
+    </div>
+  </div>;
+}
+
+export function StaffPasswordReset({ user }) {
+  const { firebaseUser } = useAuth();
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  async function reset() {
+    if (!window.confirm(`Generate a new temporary password for ${user.email}? Existing staff sessions will end.`)) return;
+    setBusy(true); setError(null); setResult(null);
+    try { setResult(await resetStaffPassword(firebaseUser, user.uid)); }
+    catch (caught) { setError(caught); }
+    finally { setBusy(false); }
+  }
+  return <Card title="Staff password">
+    <p>This internal login has no email inbox. Generate a temporary password when the staff member cannot sign in.</p>
+    <ErrorBox error={error} />
+    <Button secondary loading={busy} disabled={user.account_status !== 'active' || user.uid === firebaseUser.uid} onClick={reset}>Generate temporary password</Button>
+    {result && <CredentialNotice email={user.email} password={result.temporary_password} onDismiss={() => setResult(null)} />}
+  </Card>;
+}
+
 export function ProvisioningScreen({ onOpenUser }) {
   const { firebaseUser } = useAuth();
-  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
   const [roles, setRoles] = useState(['data_engineer']);
-  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   async function submit(event) {
     event.preventDefault();
-    if (!window.confirm(`Grant ${roles.map(role => PORTAL_ROLES[role]).join(' and ')} access to ${email.trim()}?`)) return;
+    if (!window.confirm(`Create ${username}@uiabo.ai with ${roles.map(role => PORTAL_ROLES[role]).join(' and ')} access?`)) return;
     setBusy(true); setError(null); setResult(null);
-    try { setResult(await provisionAccount(firebaseUser, email.trim(), roles, reason.trim())); }
-    catch (caught) { setError(caught); }
+    try {
+      setResult(await createStaffAccount(firebaseUser, { full_name: fullName.trim(), display_name: displayName.trim(), username: username.trim(), operational_roles: roles }));
+    } catch (caught) { setError(caught); }
     finally { setBusy(false); }
   }
   return <div className="stack">
-    <h1>Provision staff access</h1>
-    <Card title="Set up a staff member">
-      <ol className="setup-steps">
-        <li>Ask the staff member to choose <strong>Create an account</strong> on the portal login page using a different email from their UIABO app account. Existing staff accounts can be reused.</li>
-        <li>They choose their own password and verify their email.</li>
-        <li>Enter that email below and grant the permissions they need.</li>
-      </ol>
-      <p className="muted">This adds permissions to a verified staff account. Staff accounts have no Free/Premium membership or check allowance. App accounts cannot be provisioned as staff.</p>
+    <h1>Create staff account</h1>
+    <Card title="New staff member">
+      <p>Choose a staff login and assign portal permissions. The account is stored by UIABO and can sign in using its temporary password. No verification email is needed.</p>
+      <p className="muted">An @uiabo.ai login does not create an email inbox. Staff accounts have no app membership or check allowance.</p>
       <form className="stack-form" onSubmit={submit}>
-        <Field label="Staff email"><input required type="email" maxLength={254} value={email} disabled={busy}
-          autoComplete="off" onChange={event => { setEmail(event.target.value); setResult(null); }} /></Field>
-        <RoleChoices value={roles} onChange={value => { setRoles(value); setResult(null); }} disabled={busy} />
-        <Field label="Reason for granting access"><textarea required maxLength={500} value={reason} disabled={busy}
-          onChange={event => setReason(event.target.value)} rows={2} /></Field>
+        <Field label="Full name"><input required maxLength={100} value={fullName} disabled={busy} autoComplete="off" onChange={e => setFullName(e.target.value)} /></Field>
+        <Field label="Display name"><input required maxLength={80} value={displayName} disabled={busy} autoComplete="off" onChange={e => setDisplayName(e.target.value)} /></Field>
+        <Field label="Staff login name"><div className="row"><input required minLength={2} maxLength={64} pattern="[a-z0-9][a-z0-9._-]*[a-z0-9]" value={username} disabled={busy} autoComplete="off" placeholder="e.g. nathan" onChange={e => setUsername(e.target.value.toLowerCase())} /><strong>@uiabo.ai</strong></div></Field>
+        <RoleChoices value={roles} onChange={setRoles} disabled={busy} />
         <ErrorBox error={error} />
-        <Button type="submit" disabled={busy || !roles.length || !reason.trim()} loading={busy}>Grant portal access</Button>
+        <Button type="submit" disabled={busy || !roles.length || !fullName.trim() || !displayName.trim() || !username.trim()} loading={busy}>Create staff account</Button>
       </form>
-      {result && <div className="notice" role="status">
-        <p>Access granted to {result.email}: {portalRoles(result).map(role => PORTAL_ROLES[role]).join(' and ')}.</p>
-        <Button secondary small onClick={() => onOpenUser(result.uid)}>View account</Button>
-      </div>}
+      {result && <>
+        <CredentialNotice email={result.account.email} password={result.temporary_password} onDismiss={() => setResult(null)} />
+        <Button secondary small onClick={() => onOpenUser(result.account.uid)}>View staff account</Button>
+      </>}
     </Card>
   </div>;
 }

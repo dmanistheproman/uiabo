@@ -90,6 +90,19 @@ export default function Deepfake_AI_Check_Screen({ onNavigate, onResult, setWork
   try {
     setAnalysing(true);
 
+    // A cached/missing allowance must not silently disable a valid image.
+    // Refresh when needed; the server still enforces the current quota.
+    if (remaining == null || remaining <= 0) {
+      const account = await refreshProfile();
+      const available = account?.allowance?.remaining_submissions;
+      if (available == null) {
+        throw new Error('We could not load your allowance. Please refresh your account and try again.');
+      }
+      if (available <= 0) {
+        throw new Error('You have used your allowance. You can still view saved results.');
+      }
+    }
+
     const imageToUpload = {
       ...selectedImage,
       fileName: selectedImage.fileName || 'image',
@@ -253,7 +266,7 @@ export default function Deepfake_AI_Check_Screen({ onNavigate, onResult, setWork
         )}
 
         <Button
-          disabled={!selectedImage || busy || remaining == null || remaining <= 0}
+          disabled={!selectedImage || busy}
           onPress={analyseImage}
         >
           {analysing ? 'Analysing...' : 'Analyse image'}

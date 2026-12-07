@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   Badge, Button, Card, EmptyState, ErrorBox, Field, fmtDateTime, Loading, StatusBadge,
 } from '../components/ui';
 import { useAuth } from '../auth/AuthContext';
 import { PORTAL_ROLES, portalRoles } from '../utils/portalAccess';
-import { RoleEditor, FormerStaffConversion } from './StaffScreens';
+import { loadAccountGroups } from '../services/accountSearch';
+import { RoleEditor, FormerStaffConversion, StaffPasswordReset } from './StaffScreens';
 import {
   getFeedback, getUser, listFeedback, reviewFeedback, searchUsers, updateUserStatus,
 } from '../services/api';
@@ -37,20 +38,33 @@ export function UsersScreen({ initialUid = null, onAudit }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedUid, setSelectedUid] = useState(initialUid);
+  const [groupErrors, setGroupErrors] = useState({});
+  const searchSequence = useRef(0);
 
   const runSearch = useCallback(async (text) => {
+    const sequence = ++searchSequence.current;
     setLoading(true);
     setError(null);
+    setUsers({ staff: null, app: null });
+    setGroupErrors({});
     try {
-      setUsers(await searchUsers(firebaseUser, text ? { query: text } : {}));
+      const params = { ...(text ? { query: text } : {}), limit: 100 };
+      await loadAccountGroups(kind => searchUsers(firebaseUser, { ...params, account_type: kind }), (kind, result) => {
+        if (sequence !== searchSequence.current) return;
+        setUsers(previous => ({ ...previous, [kind]: result.accounts }));
+        setGroupErrors(previous => ({ ...previous, [kind]: result.error }));
+      });
     } catch (caught) {
-      setError(caught);
+      if (sequence === searchSequence.current) setError(caught);
     } finally {
-      setLoading(false);
+      if (sequence === searchSequence.current) setLoading(false);
     }
   }, [firebaseUser]);
 
-  useEffect(() => { runSearch(''); }, [runSearch]);
+  useEffect(() => {
+    runSearch('');
+    return () => { searchSequence.current++; };
+  }, [runSearch]);
 
   if (selectedUid) {
     return (
@@ -82,30 +96,23 @@ export function UsersScreen({ initialUid = null, onAudit }) {
       </Card>
       <ErrorBox error={error} onRetry={() => runSearch(query)} />
       {loading && <Loading label="Searching accounts…" />}
-      {!loading && !error && users && users.length === 0 && (
-        <EmptyState>No accounts match this search.</EmptyState>
-      )}
-      {!loading && users?.length > 0 && (
-        <Card title={`Accounts (${users.length})`}>
-          <table className="table">
-            <thead>
-              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last login</th></tr>
-            </thead>
-            <tbody>
-              {users.map((user) => (
-                <tr key={user.uid} className="clickable"
-                  onClick={() => { setSelectedUid(user.uid); window.scrollTo(0, 0); }}>
-                  <td>{user.name}</td>
-                  <td className="muted">{user.email}</td>
-                  <td><AccountRoles user={user} /></td>
-                  <td><StatusBadge value={user.account_status} /></td>
-                  <td className="muted small">{user.last_login_at ? fmtDateTime(user.last_login_at) : 'Never'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {users && ['staff', 'app'].map(kind => (
+        <Card key={kind} title={`${kind === 'staff' ? 'Staff Accounts' : 'App Users'}${users[kind] ? ` (${users[kind].length})` : ''}`}>
+          {groupErrors[kind] ? <ErrorBox error={groupErrors[kind]} onRetry={() => runSearch(query)} />
+            : users[kind] === null ? <Loading label={`Loading ${kind === 'staff' ? 'staff accounts' : 'app users'}...`} />
+            : !users[kind].length ? <EmptyState>No {kind === 'staff' ? 'staff accounts' : 'app users'} match this search.</EmptyState> : <>
+            <p className="small muted">{kind === 'staff' ? 'Staff portal identities and assigned permissions.' : 'Free and Premium mobile app accounts.'} Showing up to 100 matching accounts.</p>
+            <table className="table">
+              <thead><tr>{kind === 'staff' && <th>Full name</th>}<th>{kind === 'staff' ? 'Display name' : 'Name'}</th><th>{kind === 'staff' ? 'Staff login' : 'Email'}</th><th>{kind === 'staff' ? 'Portal access' : 'Membership'}</th><th>Status</th><th>Last login</th></tr></thead>
+              <tbody>{users[kind].map(user => <tr key={user.uid} className="clickable" onClick={() => { setSelectedUid(user.uid); window.scrollTo(0, 0); }}>
+                {kind === 'staff' && <td>{user.profile?.full_name || user.name}</td>}
+                <td>{user.name}</td><td className="muted">{user.email}</td><td><AccountRoles user={user} /></td>
+                <td><StatusBadge value={user.account_status} /></td><td className="muted small">{user.last_login_at ? fmtDateTime(user.last_login_at) : 'Never'}</td>
+              </tr>)}</tbody>
+            </table>
+          </>}
         </Card>
-      )}
+      ))}
     </div>
   );
 }
@@ -172,15 +179,16 @@ function UserDetailScreen({ uid, onBack, onAudit }) {
         <dl className="definition">
           <div><dt>User ID</dt><dd>{user.uid}</dd></div>
           <div><dt>Account type and portal access</dt><dd><AccountRoles user={user} /></dd></div>
-          <div><dt>Email verified</dt><dd>{user.email_verified ? 'Yes' : 'No'}</dd></div>
+          <div><dt>Sign-in method</dt><dd>{user.profile?.staff_auth_provider === 'internal' ? 'Internal staff password (no email verification)' : user.email_verified ? 'Verified email sign-in' : 'Email sign-in awaiting verification'}</dd></div>
           <div><dt>Created</dt><dd>{fmtDateTime(user.created_at)}</dd></div>
           <div><dt>Last login</dt><dd>{user.last_login_at ? fmtDateTime(user.last_login_at) : 'Never'}</dd></div>
           <div><dt>Profile updated</dt><dd>{fmtDateTime(user.updated_at)}</dd></div>
         </dl>
       </Card>
       {user.account_type === 'staff' ? <RoleEditor key={uid} user={user} onSaved={setUser} onReload={load} />
-        : <Card title="App account"><p className="muted">This account is for the UIABO app. To give this person portal access, ask them to register a separate staff account with a different email.</p></Card>}
-      {user.account_type === 'staff' && <FormerStaffConversion key={`convert-${uid}`} user={user}
+        : <Card title="App account"><p className="muted">This account is for the UIABO app. To give this person portal access, create a separate internal staff account from Provision staff.</p></Card>}
+      {user.profile?.staff_auth_provider === 'internal' && <StaffPasswordReset key={`password-${uid}`} user={user} />}
+      {user.account_type === 'staff' && user.profile?.staff_auth_provider !== 'internal' && <FormerStaffConversion key={`convert-${uid}`} user={user}
         onSaved={updated => { setUser(updated); setActionError(null); setNotice('Converted to a Free app account. The user should sign in to the app with their existing email and password, rather than create another account.'); }} onReload={load} />}
       {onAudit && <Button secondary onClick={() => onAudit(uid)}>View this account's audit history</Button>}
       {user.allowance && (

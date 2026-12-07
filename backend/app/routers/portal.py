@@ -63,6 +63,9 @@ def ensure_staff_profile(body: ProfileUpdateRequest,
                          user: Annotated[AuthenticatedUser, Depends(get_current_user)],
                          accounts: Annotated[AccountRepository, Depends(get_account_repository)]):
     try:
+        if accounts.get_profile(user.uid) is None:
+            raise HTTPException(403, detail={"error_code": "STAFF_PROVISIONING_REQUIRED",
+                "message": "Ask a System Admin to create your staff account."})
         return accounts.ensure_staff_profile(user, body.name)
     except HTTPException:
         raise
@@ -101,6 +104,7 @@ def portal_session(operator: Operator, portal_role: OperationalRole, request: Re
     return PortalSession(portal_role=portal_role, profile=operator.profile)
 
 ASSESSMENT_FIELDS = (
+    "verdict",
     "result_id",
     "processing_status",
     "input_type",

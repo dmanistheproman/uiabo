@@ -33,6 +33,7 @@ class AccountRepository(Protocol):
         self,
         query: str | None = None,
         limit: int = 50,
+        account_type: str | None = None,
     ) -> list[UserProfile]:
         """Search account profiles."""
 
@@ -310,6 +311,7 @@ class FirestoreAccountRepository:
         self,
         query: str | None = None,
         limit: int = 50,
+        account_type: str | None = None,
     ) -> list[UserProfile]:
         normalised_query = (
             query or ""
@@ -325,6 +327,8 @@ class FirestoreAccountRepository:
             profile_data = snapshot.to_dict()
 
             if not profile_data:
+                continue
+            if account_type and stored_account_type(profile_data) != account_type:
                 continue
 
             if normalised_query:
@@ -559,6 +563,7 @@ class InMemoryAccountRepository:
         self,
         query: str | None = None,
         limit: int = 50,
+        account_type: str | None = None,
     ) -> list[UserProfile]:
         normalised_query = (
             query or ""
@@ -567,6 +572,8 @@ class InMemoryAccountRepository:
         results: list[UserProfile] = []
 
         for uid, profile in self.profiles.items():
+            if account_type and stored_account_type(profile) != account_type:
+                continue
             if normalised_query:
                 searchable_values = [
                     uid,

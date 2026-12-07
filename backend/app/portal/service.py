@@ -6,12 +6,16 @@ from typing import Any
 from uuid import uuid4
 
 from app.portal.models import ReportAuditEntry
+from app.pipeline.shared.web_research import VERDICT_PRESENTATION
 
 
 REPORTABLE_TYPES = {"text", "ocr_text", "image_text", "webpage_text", "deepfake_ai", "image_context", "link_safety"}
 
 
 def result_label(record):
+    verdict = record.get("verdict") or (record.get("research_assessment") or {}).get("verdict")
+    if verdict in VERDICT_PRESENTATION:
+        return VERDICT_PRESENTATION[verdict][3]
     if record.get("input_type") == "deepfake_ai":
         return record.get("label", "Unavailable")
     if record.get("input_type") == "link_safety":

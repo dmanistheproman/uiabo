@@ -63,6 +63,18 @@ def get_current_user(
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise _authentication_error()
 
+    if credentials.credentials.startswith("uiabo_staff_"):
+        from app.accounts.staff_auth import get_staff_auth_service
+        try:
+            user = get_staff_auth_service().authenticate(credentials.credentials, request.url.path if request else "")
+        except HTTPException:
+            raise
+        except Exception as error:
+            raise _authentication_service_error() from error
+        if request is not None:
+            request.state.authenticated_uid = user.uid
+        return user
+
     claims = verify_firebase_id_token(credentials.credentials)
     uid = claims.get("uid") or claims.get("sub")
     email = claims.get("email")
@@ -84,8 +96,8 @@ def get_current_user(
 def get_verified_user(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
 ) -> AuthenticatedUser:
-    """Require the Firebase account's email address to be verified."""
-    if not user.email_verified:
+    """Require verified Firebase email or an authenticated internal staff session."""
+    if not user.email_verified and user.auth_provider != "internal_staff":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={

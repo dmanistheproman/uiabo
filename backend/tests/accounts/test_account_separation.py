@@ -40,21 +40,13 @@ def separated(monkeypatch):
     app.dependency_overrides.clear()
 
 
-def test_portal_registration_creates_staff_with_no_allowance_or_permissions(separated):
+def test_portal_self_registration_requires_admin_provisioning(separated):
     client, repo, _, identities, current = separated
     current['user'] = identities['new'].model_copy(update={'email_verified': False})
     response = client.put('/portal/me', json={'name': 'New staff'})
-    assert response.status_code == 200
-    assert response.json()['account_type'] == 'staff'
-    assert response.json()['role'] == 'staff'
-    assert response.json()['account_status'] == 'pending_verification'
-    assert response.json()['operational_roles'] == []
-    assert response.json()['allowance'] is None
-    assert 'new' not in repo.allowances
-    assert client.put('/account/me', json={'name': 'Try app'}).status_code == 403
-    current['user'] = identities['new']
-    assert client.put('/portal/me', json={'name': 'New staff'}).json()['account_status'] == 'active'
-    assert client.get('/portal/session?portal_role=system_admin').status_code == 403
+    assert response.status_code == 403
+    assert response.json()['detail']['error_code'] == 'STAFF_PROVISIONING_REQUIRED'
+    assert 'new' not in repo.profiles and 'new' not in repo.allowances
 
 
 def test_staff_accounts_cannot_use_app_profiles_feedback_history_or_checks(separated):

@@ -21,7 +21,7 @@ If this branch is already checked out in another Git worktree, use that folder. 
 - Backend: activate your project virtual environment and run `python -m pip install -r requirements.txt` from `backend`.
 - Mobile: run `npm ci` from `mobile`.
 - Portal: run `npm ci` from `portal`.
-- Keep private `.env` files local. Follow `TEAMMATE_SETUP.md` for Firebase and provider credentials.
+- Keep private `.env` files local. Follow `docs/team/SETUP.md` for Firebase and provider credentials.
 - Root `.env`: keep `EVIDENCE_PIPELINE_V3=1` and configure `GEMINI_API_KEY` as well as the existing text/search provider keys.
 - Backend OCR configuration: use `OCR_BASE_URL=http://127.0.0.1:8001` only on the desktop hosting OCR. Remote access from teammates is not set up yet.
 - Mobile `.env`: Android emulator uses `EXPO_PUBLIC_API_URL=http://10.0.2.2:8002`.

@@ -24,8 +24,11 @@ from app.analyses.store import get_analysis_store
 
 from app.image_context_analysis.extraction_service import extract_caption
 from app.image_context_analysis.analysis_service import analyse_image_context
+from app.image_context_analysis.provider_execution import ProviderBudget, provider_budget
 
-from app.image_context_analysis.models import ImageContextAnalysisResult, FailedImageContextAnalysisRecord
+from app.image_context_analysis.models import (
+    ImageContextAnalysisResult, FailedImageContextAnalysisRecord, ImageContextClaimRequired,
+)
 
 
 router = APIRouter(
@@ -38,7 +41,7 @@ User = Annotated[
     Depends(get_verified_user),
 ]
 
-PIPELINE_VERSION = "image-context-v2"
+PIPELINE_VERSION = "image-context-v5"
 
 
 @router.post("/image-context")
@@ -123,13 +126,18 @@ async def analyse_image_context_post(
         return existing
 
     try:
+        budget = ProviderBudget()
         def assess():
-            extraction = ({"extracted_caption": caption.strip(), "main_claim": caption.strip()}
-                          if caption and caption.strip() else extract_caption(pil_image))
-            analysis = analyse_image_context(
-                image=pil_image, extracted_caption=extraction["extracted_caption"],
-                main_claim=extraction["main_claim"], image_filename=image_filename)
-            return extraction, analysis
+            with provider_budget(budget):
+                extraction = (extract_caption(pil_image, caption=caption.strip())
+                              if caption and caption.strip() else extract_caption(pil_image))
+                if not extraction["main_claim"].strip():
+                    raise ImageContextClaimRequired(ImageContextClaimRequired.message)
+                analysis = analyse_image_context(
+                    image=pil_image, extracted_caption=extraction["extracted_caption"],
+                    main_claim=extraction["main_claim"], image_filename=image_filename)
+                budget.remaining()
+                return extraction, analysis
 
         extraction, analysis = await run_image_work(assess)
         extracted_caption = extraction["extracted_caption"]
@@ -137,6 +145,7 @@ async def analyse_image_context_post(
         record = ImageContextAnalysisResult(
             result_id=reservation["result_id"],
             concern_label=analysis["concern_label"],
+            verdict=analysis.get("verdict"),
             explanation=analysis["explanation"],
             evidence_links=analysis["evidence_links"],
             image_filename=analysis.get(
@@ -151,11 +160,26 @@ async def analyse_image_context_post(
             created_at=datetime.now(timezone.utc),
         )
 
+    except ImageContextClaimRequired:
+        # This is a request for clearer input, not a completed assessment or
+        # a provider failure. Release the lock without saving or charging.
+        try:
+            await run_in_threadpool(store.release, user.uid, reservation)
+        except Exception:
+            raise HTTPException(status_code=503, detail={
+                "error_code": "IMAGE_CONTEXT_ANALYSIS_FAILED",
+                "message": "Your check could not be reset. No check was used. Please try again shortly.",
+            }) from None
+        raise HTTPException(status_code=422, detail={
+            "error_code": "IMAGE_CONTEXT_CLAIM_REQUIRED",
+            "message": ImageContextClaimRequired.message,
+        }) from None
+
     except Exception as error:
         failed_record = FailedImageContextAnalysisRecord(
             result_id=reservation["result_id"],
             error_code="IMAGE_CONTEXT_ANALYSIS_FAILED",
-            message="The image context could not be analysed.",
+            message="The image context could not be checked. No check was used. Please try again shortly.",
             retryable=True,
             pipeline_version=PIPELINE_VERSION,
             created_at=datetime.now(timezone.utc),
@@ -180,7 +204,7 @@ async def analyse_image_context_post(
             status_code=503,
             detail={
                 "error_code": "IMAGE_CONTEXT_ANALYSIS_FAILED",
-                "message": "The image context could not be analysed.",
+                "message": "The image context could not be checked. No check was used. Please try again shortly.",
             },
         ) from None
 

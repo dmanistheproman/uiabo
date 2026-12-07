@@ -1,9 +1,13 @@
 import { assessmentLabel } from './assessment.js';
 import { controlLabel } from './controlInterpretations.js';
 import { webResearchDetails } from './webResearch.js';
+import { imageContextVerdict } from './imageContextVerdict.js';
 
 // Presentation only: never infer truth from a number or reverse uncertainty.
 export function resultPresentation(result) {
+  const image = imageContextVerdict(result);
+  if (image) return { ...image, meaning: image.message, background: image.backgroundColor,
+    action: 'Read the explanation and sources before sharing.' };
   const research = webResearchDetails(result);
   if (research) {
     const tones = {

@@ -15,6 +15,8 @@ export default function ImageContextScreen({ onNavigate, onResult, setWorking, i
   const [caption, setCaption] = React.useState('');
   const [busy, setBusy] = React.useState('');
   const [error, setError] = React.useState('');
+  const [clarification, setClarification] = React.useState('');
+  const captionInput = React.useRef(null);
   const sending = React.useRef(false);
   const requestKey = React.useRef(null);
   const premium = profile?.role === 'premium';
@@ -25,10 +27,13 @@ export default function ImageContextScreen({ onNavigate, onResult, setWorking, i
     const asset = selection.assets?.[0];
     const problem = selection.code ? 'The selected image could not be opened. Please choose it again.' : imageInputError(asset);
     if (problem) { setError(problem); return; }
-    setSelectedImage(asset); setError(''); requestKey.current = null;
+    setSelectedImage(asset); setError(''); setClarification(''); requestKey.current = null;
   }
 
   React.useEffect(() => { acceptSelection(initialSelection); }, [initialSelection]);
+  React.useEffect(() => {
+    if (clarification && !busy) captionInput.current?.focus();
+  }, [clarification, busy]);
 
   async function chooseImage() {
     if (sending.current) return;
@@ -42,8 +47,8 @@ export default function ImageContextScreen({ onNavigate, onResult, setWorking, i
   }
 
   async function analyseImage() {
-    if (sending.current || !selectedImage || !premium) return;
-    if (caption.length > 5000) return setError('Keep the caption within 5,000 characters.');
+    if (sending.current || !selectedImage || !premium || clarification) return;
+    if (caption.length > 5000) return setError('Keep the description within 5,000 characters.');
     sending.current = true; setBusy('analysing'); setWorking(true); setError(''); Keyboard.dismiss();
     requestKey.current ||= `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     try {
@@ -52,9 +57,17 @@ export default function ImageContextScreen({ onNavigate, onResult, setWorking, i
       await refreshProfile().catch(() => {});
       onResult(result);
     } catch (problem) {
-      setError(problem.message);
+      if (problem.code === 'IMAGE_CONTEXT_CLAIM_REQUIRED') {
+        // Keep the image and typed words so the user can clarify in place.
+        // This is an input prompt, not a completed assessment or service failure.
+        setClarification(problem.message);
+      } else {
+        setError(problem.message);
+      }
       if (confirmedImageFailure(problem.code)) requestKey.current = null;
-      await refreshProfile().catch(() => {});
+      // Clarification releases the reservation without changing the allowance.
+      // Show the editable prompt immediately instead of waiting for an account read.
+      if (problem.code !== 'IMAGE_CONTEXT_CLAIM_REQUIRED') await refreshProfile().catch(() => {});
     } finally { sending.current = false; setBusy(''); setWorking(false); }
   }
 
@@ -70,21 +83,29 @@ export default function ImageContextScreen({ onNavigate, onResult, setWorking, i
         </Button>
       </View> : <>
         <Text style={styles.heading}>Check the image and its message</Text>
-        <Text style={styles.copy}>Choose a photo and add its caption, or select a screenshot with the caption already visible.</Text>
+        <Text style={styles.copy}>Choose an image and tell us what you want to check. For a screenshot, we can read the message shown in it.</Text>
         <Text style={styles.hint}>PNG or JPEG, up to 10 MB and 25 megapixels.</Text>
         {selectedImage && <View style={styles.card}>
           <Image accessibilityLabel="Selected image preview" source={{ uri: selectedImage.uri }} resizeMode="contain" style={styles.preview} />
           <Text style={styles.copy}>{selectedImage.fileName || 'Selected image'}</Text>
         </View>}
         <Button secondary disabled={Boolean(busy)} onPress={chooseImage}>{selectedImage ? 'Choose another image' : 'Choose image'}</Button>
-        {selectedImage && <Button secondary disabled={Boolean(busy)} onPress={() => { setSelectedImage(null); requestKey.current = null; }}>Remove image</Button>}
-        <Text style={styles.label}>Caption or message (optional)</Text>
-        <TextInput accessibilityLabel="Caption or message for this image" multiline textAlignVertical="top" editable={!busy} maxLength={5000}
-          style={styles.input} value={caption} placeholder="What does the post say about this image?" placeholderTextColor={colours.muted}
-          onChangeText={value => { setCaption(value); setError(''); requestKey.current = null; }} />
+        {selectedImage && <Button secondary disabled={Boolean(busy)} onPress={() => { setSelectedImage(null); setClarification(''); requestKey.current = null; }}>Remove image</Button>}
+        <Text style={styles.label}>What does the message claim about this image?</Text>
+        <Text style={styles.hint}>Paste the caption or describe the claim you want us to check.</Text>
+        <TextInput ref={captionInput} accessibilityLabel="What does the message claim about this image?"
+          accessibilityHint="Paste the caption or describe the claim. Leave blank only if the message is visible in the image."
+          multiline textAlignVertical="top" editable={!busy} maxLength={5000}
+          style={[styles.input, !!clarification && styles.inputNeedsContext]} value={caption}
+          placeholder="For example: This photo shows flooding in Singapore yesterday." placeholderTextColor={colours.muted}
+          onChangeText={value => { setCaption(value); setError(''); setClarification(''); requestKey.current = null; }} />
         <Text style={styles.hint}>{caption.length.toLocaleString()} / 5,000 characters</Text>
-        <Text style={styles.copy}>Leave blank to read the caption from your screenshot.</Text>
-        <Button loading={busy === 'analysing'} disabled={!selectedImage || Boolean(busy) || remaining == null || remaining === 0} onPress={analyseImage}>Check image and caption</Button>
+        <Text style={styles.hint}>Leave blank only if the message is visible in the image. A photo on its own may not tell us what to check.</Text>
+        {!!clarification && <View style={styles.clarification} accessibilityLiveRegion="polite">
+          <Text style={styles.label}>Add a little more context</Text>
+          <Text style={styles.copy}>{clarification}</Text>
+        </View>}
+        <Button loading={busy === 'analysing'} disabled={!selectedImage || Boolean(busy) || Boolean(clarification) || remaining == null || remaining === 0} onPress={analyseImage}>Check image and message</Button>
         <FeatureExplanation>
           <Text style={styles.copy}>Checks the image and its message against published evidence. It cannot prove the original date, location or whether the image was AI-generated.</Text>
           <Text style={styles.copy}>Results are saved privately. If image saving is enabled, your image is saved too and can be removed from the result. Avoid private images.</Text>
@@ -106,6 +127,8 @@ const styles = StyleSheet.create({
   copy: { ...typography.body, color: colours.text },
   hint: { ...typography.secondary, color: colours.muted },
   input: { ...typography.body, minHeight: 160, backgroundColor: colours.white, borderColor: colours.border, borderWidth: 2, borderRadius: 14, padding: 16, color: colours.ink },
+  inputNeedsContext: { borderColor: colours.blue },
+  clarification: { backgroundColor: colours.infoBackground, borderColor: colours.blue, borderLeftWidth: 3, borderRadius: 12, padding: 16, gap: 8 },
   card: { backgroundColor: colours.white, borderRadius: 16, padding: 18, gap: 12 },
   preview: { width: '100%', height: 240, backgroundColor: colours.infoBackground, borderRadius: 12 },
   error: { ...typography.secondary, color: colours.danger },

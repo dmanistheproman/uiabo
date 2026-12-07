@@ -104,6 +104,32 @@ def test_same_timestamp_page_boundaries_and_actor_or_target_filter():
     assert second.next_cursor is None
 
 
+def test_current_audit_read_is_excluded_without_hiding_other_pending_actions():
+    events = {
+        'current-read': record(0, '/admin/audit', outcome='started'),
+        'previous-read': record(1, '/admin/audit'),
+        'unfinished-permission-change': record(2, '/admin/users/{user_id}/roles', method='PATCH', outcome='started'),
+    }
+    history = reader(events)
+    params = dict(from_time=NOW-timedelta(days=1), to_time=NOW, exclude_event_id='current-read')
+    page = history.list_events(**params)
+    assert [item.event_id for item in page.items] == ['previous-read','unfinished-permission-change']
+    pending = history.list_events(**params, outcome='started')
+    assert [item.event_id for item in pending.items] == ['unfinished-permission-change']
+    assert events['current-read']['outcome']=='started'  # Read filtering does not rewrite audit records.
+
+
+def test_excluding_current_read_does_not_break_pagination():
+    events = {'current':record(0,'/admin/audit'), 'second':record(1), 'third':record(2)}
+    history = reader(events)
+    params = dict(from_time=NOW-timedelta(days=1), to_time=NOW, exclude_event_id='current', limit=1)
+    first = history.list_events(**params)
+    assert first.items[0].event_id=='second'
+    assert first.scanned==2 and first.next_cursor
+    second = history.list_events(**params,cursor=first.next_cursor)
+    assert second.items[0].event_id=='third' and not second.next_cursor
+
+
 def test_audit_endpoint_validates_filters_and_reports_service_failure():
     repo = InMemoryAccountRepository(clock=lambda: NOW)
     user = AuthenticatedUser(uid='admin', email='admin@example.org', email_verified=True)
@@ -119,6 +145,7 @@ def test_audit_endpoint_validates_filters_and_reports_service_failure():
         with TestClient(app) as client:
             assert client.get('/admin/audit?action=change_roles&user_id=target').status_code == 200
             assert queries[0]['action'] == 'change_roles'
+            assert len(queries[0]['exclude_event_id'])==32
             assert client.get('/admin/audit?outcome=unknown').status_code == 422
             assert client.get('/admin/audit?action=unknown').status_code == 422
             assert client.get('/admin/audit?limit=1000').status_code == 422

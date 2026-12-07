@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Button, ErrorBox, Loading } from './components/ui';
-import { LoginScreen, VerifyScreen } from './screens/AuthScreens';
+import { LoginScreen, VerifyScreen, ChangeStaffPasswordScreen } from './screens/AuthScreens';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { DashboardScreen, MonitoringScreen } from './screens/MonitoringScreens';
 import { ReportDetailScreen, ReportsScreen } from './screens/ReportScreens';
@@ -66,7 +66,7 @@ function AuthGate() {
   const key = `${firebaseUser?.uid}:${portalRole}:${authRevision}:${attempt}`;
 
   useEffect(() => {
-    if (!firebaseUser?.emailVerified || accountSetupBusy) {
+    if (!firebaseUser || (!firebaseUser.emailVerified && !firebaseUser.isInternalStaff) || firebaseUser.passwordChangeRequired || accountSetupBusy) {
       setAccess(null);
       return;
     }
@@ -84,7 +84,8 @@ function AuthGate() {
   if (initialising) return <Loading label="Checking your session..." />;
   if (!firebaseUser) return <LoginScreen />;
   if (accountSetupBusy) return <Loading label="Setting up your account..." />;
-  if (!firebaseUser.emailVerified) return <VerifyScreen />;
+  if (firebaseUser.isInternalStaff && firebaseUser.passwordChangeRequired) return <ChangeStaffPasswordScreen />;
+  if (!firebaseUser.emailVerified && !firebaseUser.isInternalStaff) return <VerifyScreen />;
   if (access?.key !== key || access.loading) return <Loading label="Checking portal access..." />;
 
   if (access.error) {

@@ -27,7 +27,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
         request.state.audit_id = key
         parts = request.url.path.split("/")
         target_mask = None
-        if len(parts) > 3 and parts[1:3] == ["admin", "users"]:
+        if len(parts) > 3 and parts[1] == "admin" and parts[2] in {"users", "staff"}:
             target_mask = sha256(parts[3].encode()).hexdigest()[:16]
             parts[3] = "{user_id}"
         event = {"method": request.method, "path": "/".join(parts)[:300], "target_mask": target_mask,

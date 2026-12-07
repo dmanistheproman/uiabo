@@ -1,3 +1,5 @@
+import { factualVerdictLabels } from './researchAssessment.js';
+
 export function safeEvidenceUrl(url) {
   try { return ['https:', 'http:'].includes(new URL(url).protocol); } catch { return false; }
 }
@@ -11,7 +13,9 @@ export function reportAssessmentView(record) {
     add('Model confidence', percent(record.confidence));
     add('Real model score', percent(record.real_probability)); add('AI-generated model score', percent(record.fake_probability));
   } else if (record.input_type === 'image_context') {
-    add('Image filename', record.image_filename); add('Caption checked', record.extracted_caption); add('Concern label', record.concern_label);
+    add('Image filename', record.image_filename); add('Caption checked', record.extracted_caption);
+    add('Verdict', factualVerdictLabels[record.verdict] || (record.concern_label === 'Needs Caution'
+      ? 'Needs more verification (earlier result)' : record.concern_label));
   } else if (record.input_type === 'link_safety') {
     add('Submitted link', record.submitted_url); add('Checked link', record.checked_url);
     add('Safety result', record.safety_status === 'threat_detected' ? 'Threat detected' : 'No known threats found');

@@ -15,4 +15,8 @@ def check_admin_change(actor, target, actor_uid, target_uid):
 
 
 def revoke_sessions(uid):
+    if uid.startswith("staff_"):
+        from app.accounts.staff_auth import get_staff_auth_service
+        get_staff_auth_service().revoke(uid)
+        return
     auth.revoke_refresh_tokens(uid, app=get_firebase_app())

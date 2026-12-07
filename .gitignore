@@ -10,8 +10,10 @@ __pycache__/
 # Environment variables / secrets
 .env
 .env.*
+!backend/.env.example
 !mobile/.env.example
 !portal/.env.example
+!portal/.env.production.example
 firebase-secrets/
 *service-account*.json
 *.pem
@@ -33,6 +35,9 @@ submission/**/FYP-26-S2-XX*
 Thumbs.db
 
 # Operational portal build output and downloaded detector weights
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
 portal/node_modules/
 portal/dist/
 backend/app/deepfakeAI_analysis/models/

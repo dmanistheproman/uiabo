@@ -142,7 +142,7 @@ def test_deepfake_AI_agreement_output():
 # This checks:
 #   Detector predicts Fake -> Gemini predicts Real and disagrees
 #   -> final result is Uncertain -> all classification scores are None
-#   -> the generic uncertainty explanation is returned
+#   -> the disagreement and visual observations remain available
 # ---------------------------------------------------------------------------
 
 def test_deepfake_AI_disagreement_output():
@@ -175,12 +175,12 @@ def test_deepfake_AI_disagreement_output():
     assert result["real_probability"] is None
     assert result["fake_probability"] is None
 
-    # The generic uncertainty explanation must replace Gemini's explanation.
-    assert result["explanation"] == {
-        "visual_evidence": None,
-        "reasoning": UNCERTAIN_EXPLANATION,
-        "limitations": None,
-    }
+    assert result["explanation"]["visual_evidence"] == gemini_result["visual_evidence"]
+    assert "AI-generated" in result["explanation"]["reasoning"]
+    assert "camera photograph" in result["explanation"]["reasoning"]
+    assert "final result is Uncertain" in result["explanation"]["reasoning"]
+    assert gemini_result["reasoning"] in result["explanation"]["reasoning"]
+    assert result["explanation"]["limitations"] == gemini_result["limitations"]
 
 
 # ---------------------------------------------------------------------------

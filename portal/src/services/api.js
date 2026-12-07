@@ -1,44 +1,7 @@
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+import { createPortalRequester } from './request.js';
 
-async function request(path, user, options = {}) {
-  const token = await user.getIdToken(true);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeout || 30000);
-  let response;
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      ...options,
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-    });
-  } catch (error) {
-    if (error.name === 'AbortError') {
-      throw new Error('The request timed out. Please retry.');
-    }
-    throw new Error('Cannot reach the UIABO backend. Is uvicorn running?');
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  if (response.ok && options.responseType === 'blob') return response.blob();
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    const detail = data?.detail;
-    const message =
-      (typeof detail === 'object' && detail?.message) ||
-      (typeof detail === 'string' && detail) ||
-      'The UIABO backend could not complete this request.';
-    const error = new Error(message);
-    error.status = response.status;
-    error.code = detail?.error_code;
-    throw error;
-  }
-  return data;
-}
+const API_URL = (import.meta.env?.VITE_API_URL || '').replace(/\/$/, '');
+const request = createPortalRequester(API_URL);
 
 function qs(params) {
   const query = new URLSearchParams();
@@ -106,6 +69,12 @@ export const searchUsers = (user, params) =>
 
 export const provisionAccount = (user, email, operational_roles, reason) =>
   request('/admin/provision', user, { method: 'POST', body: JSON.stringify({ email, operational_roles, reason }) });
+
+export const createStaffAccount = (user, details) =>
+  request('/admin/staff', user, { method: 'POST', body: JSON.stringify(details) });
+
+export const resetStaffPassword = (user, uid) =>
+  request(`/admin/staff/${encodeURIComponent(uid)}/temporary-password`, user, { method: 'POST' });
 
 export const convertStaffToApp = (user, uid, reason) =>
   request(`/admin/users/${encodeURIComponent(uid)}/convert-to-app`, user, {

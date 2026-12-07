@@ -10,6 +10,7 @@ async function accountRequest(path, user, options = {}) {
   const isFormData = options.body instanceof FormData;
 
   let response;
+  let data;
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...fetchOptions,
@@ -23,21 +24,35 @@ async function accountRequest(path, user, options = {}) {
         ...options.headers,
       },
     });
+    // Removing a saved image intentionally returns no content.
+    if (response.ok && response.status === 204) return null;
     // Use the same authenticated transport for private image bytes. Keep the
     // timeout active until the body arrives, and parse API errors below.
     if (response.ok && responseType === 'blob') return await response.blob();
-  } catch (error) {
-    if (error.name === 'AbortError') {
-      throw new Error(timeoutMessage || (path === '/analysis/ocr' ? 'Reading the image took too long. No check was used. Try a clearer crop or retry shortly.' : 'The request is taking longer than expected. Open Results before retrying; your check may have finished.'));
+    // fetch resolves when headers arrive. JSON can still stall or be
+    // interrupted, so its body must share the same deadline as the request.
+    try {
+      data = await response.json();
+    } catch (error) {
+      if (controller.signal.aborted || error.name === 'AbortError') throw error;
+      if (error.name !== 'SyntaxError') throw error;
+      data = null;
     }
-    throw new Error(
+  } catch (error) {
+    if (controller.signal.aborted || error.name === 'AbortError') {
+      const failure = new Error(timeoutMessage || (path === '/analysis/ocr' ? 'Reading the image took too long. No check was used. Try a clearer crop or retry shortly.' : 'The request is taking longer than expected. Open Results before retrying; your check may have finished.'));
+      failure.retryable = true;
+      throw failure;
+    }
+    const failure = new Error(
       'Cannot reach UIABO. Check your connection and try again.',
     );
+    failure.retryable = true;
+    throw failure;
   } finally {
     clearTimeout(timeout);
   }
 
-  const data = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = data?.detail;
     const message =
@@ -49,6 +64,9 @@ async function accountRequest(path, user, options = {}) {
     error.code = detail?.error_code;
     throw error;
   }
+  if (data === null || data === undefined) {
+    throw new Error('UIABO returned an incomplete response. Open Results before retrying; your check may have finished.');
+  }
   return data;
 }
 
@@ -56,11 +74,28 @@ export function ensureProfile(user, name) {
   return accountRequest('/account/me', user, {
     body: JSON.stringify({ name }),
     method: 'PUT',
+    timeout: 45000,
+    timeoutMessage: 'Connecting to your account is taking longer than expected. Please try again.',
   });
 }
 
-export function getProfile(user) {
-  return accountRequest('/account/me', user);
+export async function getProfile(user, { shouldContinue = () => true } = {}) {
+  // Retry only this read. Never automatically replay analyses, payments,
+  // deletion or profile writes after a response might have been lost.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await accountRequest('/account/me', user, {
+        timeout: 45000,
+        timeoutMessage: 'Connecting to your account is taking longer than expected. Please try again.',
+      });
+    } catch (error) {
+      const transient = error.retryable || error.code === 'auth/network-request-failed'
+        || [408, 429, 500, 502, 503, 504].includes(error.status);
+      if (attempt !== 0 || !transient || !shouldContinue()) throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (!shouldContinue()) throw error;
+    }
+  }
 }
 
 export function getDemoPaymentOffer(user) {

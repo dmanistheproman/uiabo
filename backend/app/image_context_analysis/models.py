@@ -3,6 +3,16 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
+from app.pipeline.shared.web_research import ResearchVerdict
+
+
+class ImageContextClaimRequired(ValueError):
+    """The input needs a claim before an evidence assessment can begin."""
+
+    message = (
+        "What does the message claim about this image? Paste its caption or "
+        "describe the claim you want us to check. No check was used."
+    )
 
 
 ConcernLabel = Literal[
@@ -39,6 +49,8 @@ class ImageContextAnalysisResult(ImageContextModel):
     saved_image: SavedImage | None = None
 
     concern_label: ConcernLabel
+    # Absent only on historical results. New verdicts use the text-check vocabulary.
+    verdict: ResearchVerdict | None = None
     explanation: str
     evidence_links: list[ImageContextEvidenceLink]
 

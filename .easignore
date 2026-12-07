@@ -1,0 +1,22 @@
+# Only upload the mobile application's build inputs to Expo.
+/*
+!/mobile
+/mobile/*
+!/mobile/src
+!/mobile/assets
+!/mobile/scripts
+!/mobile/App.js
+!/mobile/index.js
+!/mobile/app.json
+!/mobile/eas.json
+!/mobile/metro.config.js
+!/mobile/package.json
+!/mobile/package-lock.json
+**/.env*
+**/*service-account*.json
+**/*.pem
+**/*.key
+**/*.jks
+**/node_modules/
+**/.expo/
+**/__pycache__/

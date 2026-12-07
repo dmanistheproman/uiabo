@@ -40,16 +40,6 @@ function AppContent() {
   const [deepfakeSelection, setDeepfakeSelection] = React.useState(null);
 
   React.useEffect(() => {
-    setPage('home');
-    setResult(null);
-    setDeepfakeAI_Result(null);
-    setImageContext_Result(null);
-    setWorking(false);
-    setTextDraft(null);
-    setOcrSelection(null); setImageSelection(null); setDeepfakeSelection(null);
-  }, [firebaseUser?.uid]);
-
-  React.useEffect(() => {
     if (!firebaseUser?.emailVerified) return;
     let active = true;
     // Android may recreate the activity while its system photo picker is open.
@@ -99,7 +89,8 @@ function AppContent() {
     return (
       <View style={styles.centre}>
         <ActivityIndicator color={colours.blue} size="large" />
-        <Text style={styles.loadingText}>Opening UIABO…</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.loadingText}>{firebaseUser ? "Connecting to your account..." : "Opening UIABO..."}</Text>
+        {firebaseUser && <Text style={styles.loadingText}>Loading your allowance. We will retry automatically if needed.</Text>}
       </View>
     );
   }
@@ -156,12 +147,19 @@ function AppContent() {
   return <View style={{ flex: 1 }}>{content}<BottomTabs active={page === 'result' ? 'results' : ['text', 'link', 'ocr', 'deepfakeAI', 'deepfakeAI-result', 'imageContext', 'imageContext-result', 'premium'].includes(page) ? 'home' : page} onNavigate={navigate} disabled={working} /></View>;
 }
 
+function SessionContent() {
+  const { firebaseUser, sessionId = 0 } = useAuth();
+  // A new session owns new screen state and callbacks. Late completions from
+  // an unmounted session cannot populate another account's results or drafts.
+  return <AppContent key={`${sessionId}:${firebaseUser?.uid || 'signed-out'}`} />;
+}
+
 export default function App() {
   return (
     <SafeAreaProvider><SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       <AuthProvider>
-        <AppContent />
+        <SessionContent />
       </AuthProvider>
     </SafeAreaView></SafeAreaProvider>
   );

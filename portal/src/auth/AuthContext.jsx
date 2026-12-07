@@ -7,12 +7,12 @@ import {
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
-  createUserWithEmailAndPassword,
 } from 'firebase/auth';
 
 import { initFirebaseAuth } from '../config/firebase';
 import { ensureProfile, getProfile } from '../services/api';
 import { isPortalRole, storedPortalChoice } from '../utils/portalAccess';
+import { STAFF_SESSION_KEY, isInternalStaffEmail, internalStaffUser, staffAuthRequest } from '../utils/internalStaff';
 
 const AuthContext = React.createContext(null);
 
@@ -52,6 +52,7 @@ export function AuthProvider({ children }) {
   const [registrationNotice, setRegistrationNotice] = React.useState('');
   const [sessionNotice, setSessionNotice] = React.useState('');
   const authRef = React.useRef(null);
+  const internalToken = React.useRef(null);
   const [portalRole, setPortalRole] = React.useState(() => {
     try { return storedPortalChoice(window.sessionStorage); } catch { return 'data_engineer'; }
   });
@@ -62,20 +63,44 @@ export function AuthProvider({ children }) {
     try { window.sessionStorage.setItem('uiabo.portalChoice', role); } catch { /* In-memory choice still works. */ }
   }
 
+  function acceptStaffSession(data) {
+    internalToken.current = data.token || internalToken.current;
+    try { window.sessionStorage.setItem(STAFF_SESSION_KEY, internalToken.current); } catch { /* Session remains in memory. */ }
+    const user = internalStaffUser(data.profile, () => internalToken.current);
+    setFirebaseUser(user);
+    setAuthRevision(value => value + 1);
+    return user;
+  }
+
+  function clearStaffSession() {
+    internalToken.current = null;
+    try { window.sessionStorage.removeItem(STAFF_SESSION_KEY); } catch { /* Already cleared in memory. */ }
+  }
+
   React.useEffect(() => {
     let unsubscribe = () => {};
+    let active = true;
+    try { internalToken.current = window.sessionStorage.getItem(STAFF_SESSION_KEY); } catch { /* No saved session. */ }
     try {
       const auth = initFirebaseAuth();
       authRef.current = auth;
       unsubscribe = onAuthStateChanged(auth, (user) => {
-        setFirebaseUser(user);
-        setInitialising(false);
+        if (!internalToken.current && active) {
+          setFirebaseUser(user);
+          setInitialising(false);
+        }
       });
     } catch (error) {
       setConfigurationError(error.message);
       setInitialising(false);
     }
-    return unsubscribe;
+    if (internalToken.current) {
+      staffAuthRequest('session', undefined, internalToken.current)
+        .then(data => { if (active) acceptStaffSession(data); })
+        .catch(() => { if (active) { clearStaffSession(); setFirebaseUser(authRef.current?.currentUser || null); } })
+        .finally(() => { if (active) setInitialising(false); });
+    }
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   async function login(email, password, selectedRole) {
@@ -83,6 +108,11 @@ export function AuthProvider({ children }) {
     setSessionNotice('');
     setAccountSetupBusy(true);
     try {
+      if (isInternalStaffEmail(email)) {
+        const data = await staffAuthRequest('login', { email: email.trim().toLowerCase(), password });
+        acceptStaffSession(data);
+        return;
+      }
       const credential = await signInWithEmailAndPassword(authRef.current, email.trim(), password);
       await syncPortalProfile(credential.user);
     } catch (error) {
@@ -96,24 +126,8 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function register(email, password, name, selectedRole) {
-    selectPortal(selectedRole);
-    setAccountSetupBusy(true); setRegistrationNotice(''); setSessionNotice('');
-    let user;
-    try {
-      const credential = await createUserWithEmailAndPassword(authRef.current, email.trim(), password);
-      user = credential.user;
-      await updateProfile(user, { displayName: name.trim() });
-      await ensureProfile(user, name.trim());
-      await sendEmailVerification(user);
-      setRegistrationNotice('Account created. Verify your email, then ask a System Admin to grant portal access.');
-    } catch (error) {
-      if (!user) throw friendlyAuthError(error);
-      setRegistrationNotice('Your account was created, but setup did not finish. Use Resend email below if needed, then verify and continue.');
-    } finally { setAccountSetupBusy(false); }
-  }
-
   async function resetPassword(email) {
+    if (isInternalStaffEmail(email)) throw new Error('Ask your System Admin for a new temporary password. This staff address has no email inbox.');
     try {
       await sendPasswordResetEmail(authRef.current, email.trim());
     } catch (error) {
@@ -148,17 +162,29 @@ export function AuthProvider({ children }) {
   }
 
   async function refreshProfile() {
-    return getProfile(authRef.current.currentUser);
+    return getProfile(firebaseUser);
   }
 
   async function saveName(name) {
-    const user = authRef.current.currentUser;
-    await updateProfile(user, { displayName: name.trim() });
+    const user = firebaseUser;
+    if (!user.isInternalStaff) await updateProfile(user, { displayName: name.trim() });
     return ensureProfile(user, name.trim());
   }
 
   async function logout() {
-    await signOut(authRef.current);
+    try {
+      if (internalToken.current) await staffAuthRequest('logout', {}, internalToken.current);
+    } catch { /* Clear this browser session even when the server is unavailable. */
+    } finally {
+      clearStaffSession(); setFirebaseUser(null);
+      if (authRef.current) await signOut(authRef.current);
+    }
+  }
+
+  async function changeStaffPassword(currentPassword, newPassword) {
+    const data = await staffAuthRequest('password', { current_password: currentPassword, new_password: newPassword }, internalToken.current);
+    acceptStaffSession(data);
+    return data.profile;
   }
 
   return (
@@ -170,7 +196,7 @@ export function AuthProvider({ children }) {
         firebaseUser,
         initialising,
         login,
-        register,
+        changeStaffPassword,
         accountSetupBusy,
         registrationNotice,
         sessionNotice,

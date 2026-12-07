@@ -4,7 +4,7 @@ Created from "main" branch as of 17 September 2026 (Commit: ad8bd66)
 
 ## Storage Warning
 
-When following the set up steps in [Teammate Setup](../../../TEAMMATE_SETUP.md), step 5 "Install and start the backend" will start the download of the AI-images detector model. Estimated storage is:
+Starting the [backend](../../README.md) downloads the pinned AI-image detector model if needed. Estimated storage is:
 - 1gb in the project folder: uiabo/backend/app/deepfakeAI_analysis/models/convnext-ai-images-detector
 - 0.3gb in: C:/users/[YOUR_USER]/.cache/huggingface/hub/models--timm--convnextv2_base.fcmae_ft_in22k_in1k
 
@@ -21,14 +21,14 @@ An API key is required from https://aistudio.google.com/api-keys.
 3. Choose "Default Gemini Project" or Create a project if you want
 4. Add the key to your .env in the Root folder, like this: [GEMINI_API_KEY="YOUR_API_KEY"]
 5. The chosen Gemini version supports free usage up to:
-  - 500 requests per day 
-  - 5 requests per minute 
+  - 500 requests per day
+  - 5 requests per minute
   - 250k tokens per minute
   - For more information, click "Rate Limit" under "Usage & Billing" and select "Gemini 3.5 Flash Lite"
 6. As per Google's terms of service:
   - "Do not submit sensitive, confidential, or personal information to the Unpaid Services."
-  - View terms of service at: https://ai.google.dev/gemini-api/terms. 
- 
+  - View terms of service at: https://ai.google.dev/gemini-api/terms.
+
 
 ## How it works
 
@@ -53,7 +53,7 @@ The feature uses a 3 step process to determine if an image is AI-generated/manip
 3. A final output is then constructed using the two outputs.
   - Agreement: The scores and classification are returned, along with the explanation.
   - Disagreement: The scores are not returned and classifications is replaced with "Uncertain", along with a fixed
-    placeholder explanation 
+    placeholder explanation
   - ML model/Gemini failure: Failed analysis error handling.
 
 
@@ -70,7 +70,7 @@ uiabo
 |        ------\app
 |               ------\routers\deepfakeAI_analysis.py
 |                ------\deepfakeAI_analysis
-|                        ------\models\convnext-ai-image-detector 
+|                        ------\models\convnext-ai-image-detector
 |                        ------\models.py
 |                        ------\service.py
 |                        ------\score_service.py
@@ -83,7 +83,7 @@ uiabo
 3. [test_service.py] The backend tests.
 4. [test.jpg] A test image for the backend tests.
 5. [deepfakeAI_analysis.py] Routes the image input to the backend analysis service.
-6. [\models\convnext-ai-images-detector] Contains the ML model. Folder will be created automatically when starting backend. 
+6. [\models\convnext-ai-images-detector] Contains the ML model. Folder will be created automatically when starting backend.
 7. [models.py] Defines the structured schemas for the data models used by this feature.
 8. [score_service.py] Contains the AI images ML model service.
 9. [service.py] Contains the Gemini API and results consolidation service.
@@ -106,7 +106,7 @@ uiabo
 |                ------\main.py
 |                ------\analyses\store.py
 |------\ .env.instructions
-      
+
 
 ## MODIFICATIONS MADE
 

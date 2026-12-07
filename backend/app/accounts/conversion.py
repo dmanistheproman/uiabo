@@ -5,6 +5,8 @@ from app.accounts.staff import fail
 
 
 def conversion_data(actor, target, *, actor_uid, identity, now, deleting=False):
+    if identity.auth_provider == "internal_staff":
+        fail("INTERNAL_STAFF_ONLY", "Internal staff logins cannot become app accounts. Use a separate real email for the app.", 409)
     check_admin_change(actor, target, actor_uid, identity.uid)
     if not target:
         fail("USER_NOT_FOUND", "The requested account could not be found.", 404)

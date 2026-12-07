@@ -6,7 +6,7 @@ import timm
 
 from PIL import Image
 from torchvision import transforms
-from huggingface_hub import hf_hub_download
+from app.deepfakeAI_analysis.model_assets import prepare_model
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -35,18 +35,13 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 def load_model():
     """Load the detector model once when the module is imported."""
 
-    if not os.path.exists(MODEL_PATH):
-        os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
-
-        hf_hub_download(
-            repo_id="xRayon/convnext-ai-images-detector",
-            filename="AI Images Detector/checkpoints/checkpoint_phase2.pth",
-            local_dir=MODEL_DIR
-        )
+    prepare_model(MODEL_DIR)
 
     model = timm.create_model(
         "convnextv2_base",
-        pretrained=True,
+        # The strict checkpoint load below replaces every parameter. Downloading
+        # unrelated pretrained weights first is redundant and breaks offline startup.
+        pretrained=False,
         num_classes=2
     )
 
