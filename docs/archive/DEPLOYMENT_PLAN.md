@@ -1,6 +1,6 @@
 # UIABO deployment plan
 
-Recorded 10 November 2026 (Singapore time). The backend is deployed to Cloud Run with 4 GiB memory after correcting a startup out-of-memory failure. Public health, missing-auth rejection and live authenticated feature smoke checks pass. The mobile app points to Cloud Run and its first signed APK build completed successfully; the downloaded APK's signature and package metadata were verified. Real-device acceptance testing and website download publication remain. See [deployment status](deploy/README.md), [APK build status](docs/setup/APK_BUILD.md) and [Docker setup](docs/setup/DOCKER_SETUP.md).
+Recorded 10 November 2026 (Singapore time). The backend is deployed to Cloud Run with 4 GiB memory after correcting a startup out-of-memory failure. Public health, missing-auth rejection and live authenticated feature smoke checks pass. The mobile app points to Cloud Run and its first signed APK build completed successfully; the downloaded APK's signature and package metadata were verified. Real-device acceptance testing and website download publication remain. See [deployment status](../../deploy/README.md), [APK build status](../setup/APK_BUILD.md) and [Docker setup](../setup/DOCKER_SETUP.md).
 
 ## Agreed hosting direction
 

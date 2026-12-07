@@ -2,9 +2,9 @@
 
 # uiabo
 
-**2 November local update:** [Reliability fixes and connected app functions](../../RELIABILITY_UPDATES.md). Some older milestone descriptions below predate these changes.
+**2 November local update:** [Reliability fixes and connected app functions](RELIABILITY_UPDATES.md). Some older milestone descriptions below predate these changes.
 
-**New teammate? Start with the [complete Windows setup guide](../setup/README.md).** It covers current configuration, Firebase, backend, Expo/emulator, optional OCR and troubleshooting. API links are in [API_SERVICES.md](../../API_SERVICES.md).
+**New teammate? Start with the [complete Windows setup guide](../setup/README.md).** It covers current configuration, Firebase, backend, Expo/emulator, optional OCR and troubleshooting. API links are in [API_SERVICES.md](../setup/archive/API_SERVICES.md).
 
 uiabo is a Final Year Project that aims to help users assess text and online content for possible misinformation. The planned system will return a concern label, misinformation risk score, uncertainty level, plain-language explanation, and supporting evidence with citations.
 

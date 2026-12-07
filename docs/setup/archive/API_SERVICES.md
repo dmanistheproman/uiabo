@@ -1,8 +1,8 @@
 # UIABO APIs and services
 
-Historical provider reference from September 2026. For the active OpenAI deployment, use the [backend README](backend/README.md) and [backend configuration template](backend/.env.example).
+Historical provider reference from September 2026. For the active OpenAI deployment, use the [backend README](../../../backend/README.md) and [backend configuration template](../../../backend/.env.example).
 
-For installation and startup instructions, follow the [teammate setup guide](docs/setup/README.md).
+For installation and startup instructions, follow the [teammate setup guide](../README.md).
 
 ## Overview
 
@@ -50,7 +50,7 @@ For installation and startup instructions, follow the [teammate setup guide](doc
 - [Manage Google Cloud credentials](https://console.cloud.google.com/apis/credentials)
 - Configuration: `WEB_RISK_API_KEY`.
 - Used by **Check link safety**. It checks known security threats, not whether a webpage's claims are true.
-- [Project setup instructions](docs/setup/WEB_RISK_SETUP.md)
+- [Project setup instructions](../WEB_RISK_SETUP.md)
 
 ### 5. Firebase Authentication
 
@@ -78,7 +78,7 @@ For installation and startup instructions, follow the [teammate setup guide](doc
 ### 8. Unlimited-OCR
 
 - [Official repository and instructions](https://github.com/baidu/Unlimited-OCR)
-- [Project setup instructions](docs/setup/archive/OCR_SETUP.md)
+- [Project setup instructions](OCR_SETUP.md)
 - Runs locally on the PC through Docker/vLLM.
 - Default server address: `http://127.0.0.1:8001`.
 - Optional configuration: `OCR_BASE_URL`.

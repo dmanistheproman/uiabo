@@ -339,7 +339,7 @@ Example, assessed 4 October 2026: "Singapore will hit 50 degree celcius next Sat
 
 Source: https://www.weather.gov.sg/climate-historical-extremes-temperature/
 
-The visible label is **Likely misinformation**. The branch comparison benchmark's `evidence-labels-v2` policy maps `highly_unlikely` to `likely_misinformation`, separate from `contradicted`. Earlier benchmark mappings used unresolved and are not directly comparable. See `EVIDENCE_LABELS.md` at the project root for public-change inference and implementation limits.
+The visible label is **Likely misinformation**. The branch comparison benchmark's `evidence-labels-v2` policy maps `highly_unlikely` to `likely_misinformation`, separate from `contradicted`. Earlier benchmark mappings used unresolved and are not directly comparable. See [the archived evidence-label notes](../../../../docs/archive/EVIDENCE_LABELS.md) for public-change inference and implementation limits.
 
 
 ### Live diagnostic on 8 October 2026

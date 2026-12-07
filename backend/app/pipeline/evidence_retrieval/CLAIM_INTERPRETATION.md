@@ -14,7 +14,7 @@ Implemented in the experimental Jev worktree, 29 September 2026.
 Retrieval revision: `retrieval-web-v12`. Forecast rule: `forecast-gap-v1`.
 
 For the later `retrieval-web-v17` changes to hypothetical questions, Changi
-assumptions and public-change inferences, see [Evidence labels](../../../../EVIDENCE_LABELS.md).
+assumptions and public-change inferences, see [Evidence labels](../../../../docs/archive/EVIDENCE_LABELS.md).
 
 ## Corporate ownership update: retrieval-web-v18
 

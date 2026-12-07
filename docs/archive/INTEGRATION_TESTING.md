@@ -82,7 +82,7 @@ Webpage-text extraction is deferred. Copy article text into Check text. Check li
 - Evaluate detection accuracy on the agreed review set.
 - Check live Firebase IAM and deletion behaviour with a disposable test account only.
 
-The earlier image allowance/Premium checks, portal error display, run-ID/persistence ordering and administrator safeguards have been addressed locally. See `RELIABILITY_UPDATES.md` for the remaining limits and verification evidence.
+The earlier image allowance/Premium checks, portal error display, run-ID/persistence ordering and administrator safeguards have been addressed locally. See [the reliability notes](RELIABILITY_UPDATES.md) for the remaining limits and verification evidence.
 
 ## Merge verification (1 November 2026)
 

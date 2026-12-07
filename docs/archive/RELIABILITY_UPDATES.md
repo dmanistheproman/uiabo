@@ -43,7 +43,7 @@ The app now connects these functions:
 - Report snapshots retain the result's own label. Image and link reports do not invent a misinformation score.
 - Data Engineers can inspect image explanations, caption evidence and link-threat details. Saved images require authenticated, audited access through an existing report; raw storage paths are not exposed in portal assessment responses.
 - Free app users can review and complete demo checkout. The backend grants Premium and its monthly allowance with a zero-charge receipt in one transaction. Retrying does not refill allowance. Staff, unavailable accounts and accounts with a running analysis cannot upgrade.
-- `DEMO_PAYMENTS_ENABLED=1` enables the simulation; real payments and recurring billing are not implemented. See [demo checkout setup and testing](docs/setup/DEMO_PREMIUM_SETUP.md).
+- `DEMO_PAYMENTS_ENABLED=1` enables the simulation; real payments and recurring billing are not implemented. See [demo checkout setup and testing](../setup/DEMO_PREMIUM_SETUP.md).
 - Offline tests no longer read developer `.env` files. Pipeline modes are selected explicitly in tests, including coverage of both legacy and JEV V3 wiring. Provider mocks and account fixtures do not require real Firebase/Gemini credentials.
 - Image scoring and label meanings have been retained as requested.
 
@@ -82,7 +82,7 @@ seven portal tests passed, and the portal production build passed.
 - `operational_roles` can contain both roles on a separate staff account. Old single-role profiles remain supported.
 - The provisioning script accepts `--roles data_engineer system_admin` and adds staff permissions without granting app membership or allowance.
 - Profile edits preserve permissions; ordinary clients cannot self-grant roles. Suspension and revocation still block operational access. Audit entries identify the permission used.
-- No live user's permissions were changed during implementation. See [portal setup](portal/README.md#grant-portal-access) for the command.
+- No live user's permissions were changed during implementation. See [portal setup](../../portal/README.md#grant-portal-access) for the command.
 
 ## Staff provisioning and audit history
 
@@ -99,7 +99,7 @@ seven portal tests passed, and the portal production build passed.
   has date/action/outcome/user filters and pagination. It resolves current
   account names without retaining them in historical audit documents.
 - No live accounts were created, granted permissions, suspended or deleted
-  during development. See [portal instructions](portal/README.md#grant-portal-access).
+  during development. See [portal instructions](../../portal/README.md#grant-portal-access).
 
 ## Account deletion
 
@@ -151,7 +151,7 @@ For confirmed old orphan uploads, run `python -m scripts.cleanup_orphan_images` 
   evidence** because their specific evidence gaps were not filled. An earlier
   overconfident one-statute police verdict was caught and guarded against.
   Model/source selection still varies. See the
-  [retrieval diagnostic guide](evaluation/retrieval_scope/README.md) for commands,
+  [retrieval diagnostic guide](../../evaluation/retrieval_scope/README.md) for commands,
   latest observations and limits. These checks are not an accuracy benchmark.
 
 - Saved-image display fix (3 November): the Android native image request still returned 401 after the source-array workaround. Saved images now use the normal authenticated API fetch and an in-memory data URI. Authentication and ownership checks remain enabled; no public storage URLs or URL tokens are created. The native blob is released after conversion, and server/authentication errors are shown instead of a generic failure.
@@ -212,5 +212,5 @@ The v21 retrieval/assessment update adds:
 No new keys or packages are required. Advanced extraction uses existing Tavily
 quota and is capped at two pages per retrieval. Restart the backend and submit a
 new check; existing saved assessments are not recalculated. See
-[retrieval diagnostic notes](evaluation/retrieval_scope/README.md) for observed
+[retrieval diagnostic notes](../../evaluation/retrieval_scope/README.md) for observed
 outcomes and remaining chart/source-selection limitations.
