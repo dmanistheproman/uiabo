@@ -28,5 +28,5 @@
 ## Remaining verification
 
 Enable billing on the Google Cloud project that owns the Web Risk API key, then
-run the live-provider Firestore smoke test described in `backend/WEB_RISK_SETUP.md`.
+run the live-provider Firestore smoke test described in `docs/setup/WEB_RISK_SETUP.md`.
 Use the emulator to review both a threat result and a no-match result afterward.

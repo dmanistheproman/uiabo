@@ -26,10 +26,11 @@ Text and image-context fact-checks use qualitative evidence labels, including **
 | [backend](backend/README.md) | FastAPI, evidence workflows, accounts and Firebase access |
 | [portal](portal/README.md) | React and Vite staff portal |
 | [deploy](deploy/README.md) | Cloud Run and deployment operations |
-| [docs/team](docs/team/README.md) | Teammate setup, responsibilities and handover checks |
+| [docs/setup](docs/setup/README.md) | Installation, provider configuration and build guides |
+| [docs/team](docs/team/README.md) | Team responsibilities and handover checks |
 | [evaluation](evaluation/README.md) | Evaluation materials and historical comparisons |
 | [submission](submission/README.md) | Project documentation and submission materials |
 
-Start with the [teammate setup guide](docs/team/SETUP.md). The Android app and staff portal call the shared FastAPI service. Firebase Authentication handles app sign-in, Firestore stores records, and Cloud Storage holds saved images where enabled. The live text workflow uses OpenAI web research. Image context uses Gemini and Tavily, OCR uses Cloud Vision, and URL screening uses Google Web Risk.
+Start with the [teammate setup guide](docs/setup/README.md). The Android app and staff portal call the shared FastAPI service. Firebase Authentication handles app sign-in, Firestore stores records, and Cloud Storage holds saved images where enabled. The live text workflow uses OpenAI web research. Image context uses Gemini and Tavily, OCR uses Cloud Vision, and URL screening uses Google Web Risk.
 
 Earlier prototype documentation is available in the [archive](docs/archive/prototype-overview.md).

@@ -37,7 +37,7 @@ Use your own checkout path and the port configured for your app. Stop its existi
 For an undated statistical comparison, the current backend assumes a recent
 change and selects the newest comparable observation and its predecessor. The
 explanation states the dates used. Explicit periods take priority; population and
-measurement gaps are assessed separately. See the [period rules](backend/app/pipeline/evidence_assessment/README.md#undated-statistical-comparisons).
+measurement gaps are assessed separately. See the [period rules](../../../backend/app/pipeline/evidence_assessment/README.md#undated-statistical-comparisons).
 
 Old saved results are not recalculated. Submit a new check to use the reader.
 
@@ -79,4 +79,4 @@ cd C:\Dev\uiabo-vision
 .\backend\.venv\Scripts\python.exe -B evaluation/retrieval_scope/run_live.py --live --case graduates --output C:\Dev\assessment-review\gemini-graduates.json
 ```
 
-See [Google's document-understanding documentation](https://ai.google.dev/gemini-api/docs/document-processing) and the earlier [isolated comparison](evaluation/pdf_reading/README.md).
+See [Google's document-understanding documentation](https://ai.google.dev/gemini-api/docs/document-processing) and the earlier [isolated comparison](../../../evaluation/pdf_reading/README.md).

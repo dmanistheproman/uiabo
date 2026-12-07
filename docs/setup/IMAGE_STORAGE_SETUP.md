@@ -49,9 +49,9 @@ The image must upload before a completed result is saved and allowance is charge
 
 Cloud Storage and Firestore do not share a transaction. An interrupted upload/unknown database outcome can leave an orphan. The maintenance command `python -m scripts.cleanup_orphan_images` lists uploads over one hour old with no matching saved reference; add `--apply` to remove confirmed orphans. Database read failures stop cleanup. Do not apply an age-based bucket lifecycle rule without also deciding how saved history should expire.
 
-Images remain until the user removes them. Cloud bucket soft-delete/versioning settings may retain recoverable copies and incur charges after removal; review these settings in the console. Account deletion now removes owned image objects through the resumable cleanup described in [backend fixes](RELIABILITY_UPDATES.md).
+Images remain until the user removes them. Cloud bucket soft-delete/versioning settings may retain recoverable copies and incur charges after removal; review these settings in the console. Account deletion now removes owned image objects through the resumable cleanup described in [backend fixes](../../RELIABILITY_UPDATES.md).
 
-Image-context provider failures no longer consume allowance. See [backend fixes](RELIABILITY_UPDATES.md).
+Image-context provider failures no longer consume allowance. See [backend fixes](../../RELIABILITY_UPDATES.md).
 
 ## Verify before sharing
 

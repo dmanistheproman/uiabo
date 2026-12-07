@@ -43,7 +43,7 @@ The app now connects these functions:
 - Report snapshots retain the result's own label. Image and link reports do not invent a misinformation score.
 - Data Engineers can inspect image explanations, caption evidence and link-threat details. Saved images require authenticated, audited access through an existing report; raw storage paths are not exposed in portal assessment responses.
 - Free app users can review and complete demo checkout. The backend grants Premium and its monthly allowance with a zero-charge receipt in one transaction. Retrying does not refill allowance. Staff, unavailable accounts and accounts with a running analysis cannot upgrade.
-- `DEMO_PAYMENTS_ENABLED=1` enables the simulation; real payments and recurring billing are not implemented. See [demo checkout setup and testing](DEMO_PREMIUM_SETUP.md).
+- `DEMO_PAYMENTS_ENABLED=1` enables the simulation; real payments and recurring billing are not implemented. See [demo checkout setup and testing](docs/setup/DEMO_PREMIUM_SETUP.md).
 - Offline tests no longer read developer `.env` files. Pipeline modes are selected explicitly in tests, including coverage of both legacy and JEV V3 wiring. Provider mocks and account fixtures do not require real Firebase/Gemini credentials.
 - Image scoring and label meanings have been retained as requested.
 

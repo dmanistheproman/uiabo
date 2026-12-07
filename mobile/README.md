@@ -17,4 +17,4 @@ Fill in the public Firebase web settings in `.env`. Point `EXPO_PUBLIC_API_URL` 
 
 Press **a** to launch an available Android emulator, or use a compatible Expo client. Restart Expo after changing environment variables.
 
-Run `node --test tests/*.test.mjs` from this folder. The timeout tests need access to a local loopback server. See [APK build documentation](../APK_BUILD.md) for the EAS profile and hosted build settings.
+Run `node --test tests/*.test.mjs` from this folder. The timeout tests need access to a local loopback server. See [APK build documentation](../docs/setup/APK_BUILD.md) for the EAS profile and hosted build settings.

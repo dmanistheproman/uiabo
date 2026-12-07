@@ -4,7 +4,7 @@ The FastAPI service checks text, URLs and images, enforces access and allowances
 
 ## Run locally
 
-Use Python 3.14, or use the [Docker setup](../DOCKER_SETUP.md). From the repository root in PowerShell:
+Use Python 3.14, or use the [Docker setup](../docs/setup/DOCKER_SETUP.md). From the repository root in PowerShell:
 
 ```powershell
 Copy-Item backend/.env.example .env

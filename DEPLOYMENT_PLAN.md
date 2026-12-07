@@ -1,6 +1,6 @@
 # UIABO deployment plan
 
-Recorded 10 November 2026 (Singapore time). The backend is deployed to Cloud Run with 4 GiB memory after correcting a startup out-of-memory failure. Public health, missing-auth rejection and live authenticated feature smoke checks pass. The mobile app points to Cloud Run and its first signed APK build completed successfully; the downloaded APK's signature and package metadata were verified. Real-device acceptance testing and website download publication remain. See [deployment status](deploy/README.md), [APK build status](APK_BUILD.md) and [Docker setup](DOCKER_SETUP.md).
+Recorded 10 November 2026 (Singapore time). The backend is deployed to Cloud Run with 4 GiB memory after correcting a startup out-of-memory failure. Public health, missing-auth rejection and live authenticated feature smoke checks pass. The mobile app points to Cloud Run and its first signed APK build completed successfully; the downloaded APK's signature and package metadata were verified. Real-device acceptance testing and website download publication remain. See [deployment status](deploy/README.md), [APK build status](docs/setup/APK_BUILD.md) and [Docker setup](docs/setup/DOCKER_SETUP.md).
 
 ## Agreed hosting direction
 
@@ -33,7 +33,7 @@ The static website and staff portal do not need Docker. Firebase-managed service
 
 ## Backend preparation before deployment
 
-- Dockerfile, restricted .dockerignore, local Compose setup and Linux dependency lock are implemented. Follow DOCKER_SETUP.md to build and run them.
+- Dockerfile, restricted .dockerignore, local Compose setup and Linux dependency lock are implemented. Follow docs/setup/DOCKER_SETUP.md to build and run them.
 - Resolve and pin compatible Linux/Python and machine-learning dependencies; a successful Windows setup is not proof the Linux image builds.
 - The pinned detector checkpoint is baked into the image and verified by SHA-256. The model uses a strict full checkpoint load; redundant pretrained timm weights are no longer downloaded first.
 - Measure memory, CPU inference time and startup time before choosing Cloud Run resources and concurrency. Docker does not provide a GPU or remove those requirements.

@@ -25,7 +25,7 @@ The current service and deployment script use a minimum of **0** instances and a
 - Tagged-revision live validation passed: supplied image analysis, saved explanation, saved-image download, same-key replay and a single allowance charge. Temporary identity, stored image and test records were removed. The analysis took 11.86 seconds in that run; this is not a processing-time guarantee.
 - Offline checks: 58 backend tests and 28 targeted mobile tests passed; two opt-in backend live tests were skipped. Android Hermes export passed.
 - Rollback revision: `uiabo-backend-context-v5-1112`.
-- Mobile build 7 is published at https://uiabo-69497.web.app/downloads/uiabo-1.0.1-7.apk. The website download page points to it; the publicly downloaded APK matches the verified release hash and the existing signing certificate. See [APK build details](../APK_BUILD.md).
+- Mobile build 7 is published at https://uiabo-69497.web.app/downloads/uiabo-1.0.1-7.apk. The website download page points to it; the publicly downloaded APK matches the verified release hash and the existing signing certificate. See [APK build details](../docs/setup/APK_BUILD.md).
 
 ```powershell
 gcloud.cmd run services update-traffic uiabo-backend --to-revisions=uiabo-backend-context-v5-1112=100 --region=asia-southeast1 --project=uiabo-69497
@@ -68,7 +68,7 @@ gcloud.cmd run services update-traffic uiabo-backend --to-revisions=uiabo-backen
 - Verified the public `/health` response is `ok` and unauthenticated `POST /analysis/text` returns 401. No paid analysis or production-data mutation was used in these checks.
 - Cleanup scheduler is enabled; execution `uiabo-account-cleanup-fkw4n` completed successfully in 18.08 seconds.
 - Live hosted smoke checks passed for accounts, allowances, demo upgrade, all five checking features, stored images/results and reporting. A temporary test identity and its data were removed. These synthetic checks do not replace real-device acceptance testing or measure detection accuracy.
-- The mobile app now uses this hosted URL. See [APK build status](../APK_BUILD.md) for packaging progress.
+- The mobile app now uses this hosted URL. See [APK build status](../docs/setup/APK_BUILD.md) for packaging progress.
 
 Run from the OpenAI working repository after uploading the four secrets and granting the backend service account the documented permissions:
 

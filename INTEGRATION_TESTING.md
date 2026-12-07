@@ -21,7 +21,7 @@ If this branch is already checked out in another Git worktree, use that folder. 
 - Backend: activate your project virtual environment and run `python -m pip install -r requirements.txt` from `backend`.
 - Mobile: run `npm ci` from `mobile`.
 - Portal: run `npm ci` from `portal`.
-- Keep private `.env` files local. Follow `docs/team/SETUP.md` for Firebase and provider credentials.
+- Keep private `.env` files local. Follow `docs/setup/README.md` for Firebase and provider credentials.
 - Root `.env`: keep `EVIDENCE_PIPELINE_V3=1` and configure `GEMINI_API_KEY` as well as the existing text/search provider keys.
 - Backend OCR configuration: use `OCR_BASE_URL=http://127.0.0.1:8001` only on the desktop hosting OCR. Remote access from teammates is not set up yet.
 - Mobile `.env`: Android emulator uses `EXPO_PUBLIC_API_URL=http://10.0.2.2:8002`.
@@ -57,7 +57,7 @@ Open the portal at http://localhost:5174. Use a verified operational account wit
 - [ ] Reopen text and link results from history.
 - [ ] Report an incorrect result and submit general feedback from Profile.
 - [ ] Report completed deepfake, image-context and link results; inspect their details and saved images in the Data Engineer portal.
-- [ ] Enable `DEMO_PAYMENTS_ENABLED=1`; use a Free app account to cancel checkout, then complete it and check Premium access. Retry without resetting consumed allowance. See `DEMO_PREMIUM_SETUP.md`.
+- [ ] Enable `DEMO_PAYMENTS_ENABLED=1`; use a Free app account to cancel checkout, then complete it and check Premium access. Retry without resetting consumed allowance. See `docs/setup/DEMO_PREMIUM_SETUP.md`.
 - [ ] Premium account: select an image, extract OCR text, edit it and check the text.
 - [ ] Run deepfake image analysis and reopen its result from history.
 - [ ] Run image-context screenshot analysis and reopen its result from history.

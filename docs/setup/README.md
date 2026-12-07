@@ -20,3 +20,15 @@ Run the [backend locally](../../backend/README.md) if you are changing server co
 ## Before handing off a change
 
 Run the affected component's tests. Verify the changed flow from the app or portal, including expected errors and permissions. In the pull request, record the test commands, the result and any setup changes teammates need.
+
+## Setup guides
+
+- [Docker backend](DOCKER_SETUP.md)
+- [Android APK builds](APK_BUILD.md)
+- [Google Cloud Vision OCR](GOOGLE_VISION_OCR_SETUP.md)
+- [Google Web Risk](WEB_RISK_SETUP.md)
+- [Saved image storage](IMAGE_STORAGE_SETUP.md)
+- [Demo Premium checkout](DEMO_PREMIUM_SETUP.md)
+- [Hosted deployment](../../deploy/README.md)
+
+The older [Windows setup](archive/2026-09-17-setup.md), [desktop OCR](archive/OCR_SETUP.md), [Gemini PDF reader](archive/GEMINI_PDF_SETUP.md) and [OpenAI assessment experiment](archive/OPENAI_ASSESSMENT_SETUP.md) guides are kept for reference.

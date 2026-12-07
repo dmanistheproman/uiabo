@@ -1,10 +1,10 @@
-> Historical documentation. See the [current setup guide](../team/SETUP.md).
+> Historical documentation. See the [current setup guide](../setup/README.md).
 
 # uiabo
 
 **2 November local update:** [Reliability fixes and connected app functions](../../RELIABILITY_UPDATES.md). Some older milestone descriptions below predate these changes.
 
-**New teammate? Start with the [complete Windows setup guide](../team/SETUP.md).** It covers current configuration, Firebase, backend, Expo/emulator, optional OCR and troubleshooting. API links are in [API_SERVICES.md](../../API_SERVICES.md).
+**New teammate? Start with the [complete Windows setup guide](../setup/README.md).** It covers current configuration, Firebase, backend, Expo/emulator, optional OCR and troubleshooting. API links are in [API_SERVICES.md](../../API_SERVICES.md).
 
 uiabo is a Final Year Project that aims to help users assess text and online content for possible misinformation. The planned system will return a concern label, misinformation risk score, uncertainty level, plain-language explanation, and supporting evidence with citations.
 
@@ -53,7 +53,7 @@ Not yet implemented:
 - Broader source-catalogue review and coverage evaluation
 - Calibrated risk/uncertainty scores and semantic evidence assessment
 - Evaluation of explanation and citation accuracy
-- Real Premium payments (a zero-charge demo checkout is available; see `DEMO_PREMIUM_SETUP.md`)
+- Real Premium payments (a zero-charge demo checkout is available; see `docs/setup/DEMO_PREMIUM_SETUP.md`)
 
 ## Project structure
 

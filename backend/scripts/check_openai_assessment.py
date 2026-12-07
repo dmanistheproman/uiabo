@@ -111,7 +111,7 @@ def run_check(text):
         # Only local preflight generates this exception here. Avoid echoing
         # arbitrary exception messages if a dependency raises ValueError later.
         summary = {"status": "failed", "error_code": "EXPERIMENT_CONFIGURATION_INVALID",
-                   "message": "Check the OpenAI experiment settings in the root .env and restart. See OPENAI_ASSESSMENT_SETUP.md."}
+                   "message": "Check the OpenAI experiment settings in the root .env and restart. See OPENAI_ASSESSMENT_docs/setup/README.md."}
         code = 1
     except Exception as error:
         from app.pipeline.evidence_assessment.openai_provider import OpenAIProviderError
